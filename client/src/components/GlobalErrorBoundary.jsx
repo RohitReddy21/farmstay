@@ -1,4 +1,5 @@
 import React from 'react';
+import { isChunkLoadError, reloadForNewDeploy } from '../utils/chunkReload';
 
 class GlobalErrorBoundary extends React.Component {
     constructor(props) {
@@ -7,6 +8,9 @@ class GlobalErrorBoundary extends React.Component {
     }
 
     static getDerivedStateFromError(error) {
+        if (isChunkLoadError(error) && reloadForNewDeploy()) {
+            return { hasError: false, error: null };
+        }
         return { hasError: true, error };
     }
 

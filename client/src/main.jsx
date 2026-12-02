@@ -3,6 +3,12 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import './index.css'
 import App from './App.jsx'
 import GlobalErrorBoundary from './components/GlobalErrorBoundary';
+import { reloadForNewDeploy } from './utils/chunkReload';
+
+// Vite fires this when a lazily loaded page's files are missing (usually after a new deploy).
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadForNewDeploy()) event.preventDefault();
+});
 
 console.log('App starting...');
 
