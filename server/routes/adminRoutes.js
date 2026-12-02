@@ -633,7 +633,7 @@ router.put('/farms/:id', verifyAdmin, farmMediaUpload, async (req, res) => {
             videosCount: req.files?.videos ? req.files.videos.length : 0
         });
 
-        const { title, description, location, price, capacity, amenities, category, subCategory, availability, existingImages, existingVideos, videoLinks, isActive } = req.body;
+        const { title, description, location, price, capacity, amenities, category, subCategory, availability, existingImages, existingVideos, videoLinks, isActive, variationPrices } = req.body;
         
         let imageUrls = [];
         if (existingImages) {
@@ -684,6 +684,21 @@ router.put('/farms/:id', verifyAdmin, farmMediaUpload, async (req, res) => {
 
         if (isActive !== undefined) {
             updateData.isActive = isActive !== 'false' && isActive !== false;
+        }
+
+        // Room option (variation) prices: [{ _id, price }], other variation fields are kept as-is.
+        if (variationPrices) {
+            const prices = typeof variationPrices === 'string' ? JSON.parse(variationPrices) : variationPrices;
+            const existing = await Farm.findById(req.params.id).select('variations').lean();
+            if (existing && Array.isArray(prices)) {
+                updateData.variations = (existing.variations || []).map((variation) => {
+                    const match = prices.find((item) => String(item._id) === String(variation._id));
+                    const nextPrice = Number(match?.price);
+                    return match && Number.isFinite(nextPrice) && nextPrice >= 0
+                        ? { ...variation, price: Math.round(nextPrice) }
+                        : variation;
+                });
+            }
         }
 
         const farm = await Farm.findByIdAndUpdate(req.params.id, updateData, { new: true });

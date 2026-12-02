@@ -34,6 +34,7 @@ const AdminFarmManager = () => {
     const [existingVideos, setExistingVideos] = useState([]);
     const [newVideos, setNewVideos] = useState([]);
     const [pricingFarmId, setPricingFarmId] = useState(null);
+    const [variationPrices, setVariationPrices] = useState([]);
 
     const getAuthConfig = useCallback(() => {
         const token = localStorage.getItem('token');
@@ -74,6 +75,7 @@ const AdminFarmManager = () => {
         setNewImages([]);
         setExistingVideos([]);
         setNewVideos([]);
+        setVariationPrices([]);
         setError('');
     };
 
@@ -96,6 +98,11 @@ const AdminFarmManager = () => {
         setNewImages([]);
         setExistingVideos(Array.isArray(farm.videos) ? farm.videos : []);
         setNewVideos([]);
+        setVariationPrices((farm.variations || []).map((variation) => ({
+            _id: variation._id,
+            name: variation.label || variation.type,
+            price: String(variation.price ?? '')
+        })));
         setError('');
     };
 
@@ -107,6 +114,7 @@ const AdminFarmManager = () => {
         setNewImages([]);
         setExistingVideos([]);
         setNewVideos([]);
+        setVariationPrices([]);
         setError('');
     };
 
@@ -159,6 +167,9 @@ const AdminFarmManager = () => {
             if (editingId) {
                 fd.append('existingImages', JSON.stringify(existingImages));
                 fd.append('existingVideos', JSON.stringify(existingVideos));
+                if (variationPrices.length > 0) {
+                    fd.append('variationPrices', JSON.stringify(variationPrices.map(({ _id, price }) => ({ _id, price: Number(price) }))));
+                }
             }
 
             for (const file of newImages) {
@@ -306,6 +317,32 @@ const AdminFarmManager = () => {
                                 />
                             </div>
                         </div>
+
+                        {variationPrices.length > 0 && (
+                            <div className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                                <label className="block text-sm font-semibold text-gray-700">Room option prices / night</label>
+                                <p className="mb-3 text-xs text-gray-600">
+                                    Guests pay the price of the room option they pick, so change these to update this farm's regular prices.
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {variationPrices.map((variation, index) => (
+                                        <div key={variation._id}>
+                                            <label className="block text-xs font-semibold text-gray-600 mb-1">{variation.name}</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={variation.price}
+                                                onChange={(e) => setVariationPrices((prev) => prev.map((item, i) => (
+                                                    i === index ? { ...item, price: e.target.value } : item
+                                                )))}
+                                                className="w-full rounded-lg border border-gray-200 px-3 py-2 outline-none focus:ring-2 focus:ring-primary bg-white"
+                                                required
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 mb-1">Category</label>
