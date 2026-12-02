@@ -11,6 +11,7 @@ const farmSchema = new mongoose.Schema({
     amenities: [{ type: String }],
     category: { type: String, default: 'Farm' },
     subCategory: { type: String },
+    isActive: { type: Boolean, default: true },
     availability: {
         type: String,
         enum: ['All Days', 'Monday to Friday'],
@@ -23,6 +24,15 @@ const farmSchema = new mongoose.Schema({
         capacity: { type: Number },
         amenities: [{ type: String }],
         availableCottages: [{ type: String }] // e.g., ["Cottage 1", "Cottage 2"]
+    }],
+    // Nightly price overrides for date ranges (dates are 'YYYY-MM-DD', both ends inclusive).
+    // Empty variationType applies to every room option.
+    datePrices: [{
+        startDate: { type: String, required: true },
+        endDate: { type: String, required: true },
+        price: { type: Number, required: true },
+        variationType: { type: String, default: '' },
+        label: { type: String, default: '' }
     }],
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User' } // Optional: if we want to link to an owner
 }, { timestamps: true });

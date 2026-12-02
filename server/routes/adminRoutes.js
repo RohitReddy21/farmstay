@@ -11,6 +11,7 @@ const { verifyAdmin, verifyToken } = require('../middleware/authMiddleware');
 const upload = require('../middleware/uploadMiddleware');
 const { sendResendEmail } = require('../utils/email');
 const { buildBookingStatusEmail } = require('../utils/bookingEmail');
+const { sanitizeDatePrices } = require('../utils/datePricing');
 
 const getBookingUserId = (booking) => {
     if (!booking?.user) return null;
@@ -587,8 +588,8 @@ router.delete('/open-dates/:id', verifyAdmin, async (req, res) => {
 // @desc    Create a new farm
 router.post('/farms', verifyAdmin, farmMediaUpload, async (req, res) => {
     try {
-        const { title, description, location, price, capacity, amenities, category, subCategory, availability, videoLinks } = req.body;
-        
+        const { title, description, location, price, capacity, amenities, category, subCategory, availability, videoLinks, isActive } = req.body;
+
         const imageUrls = req.files?.images ? req.files.images.map(file => fileToPublicUrl(req, file)) : [];
         const uploadedVideoUrls = req.files?.videos ? req.files.videos.map(file => fileToPublicUrl(req, file)) : [];
         const linkVideos = splitList(videoLinks).map(normalizeVideoUrl).filter(Boolean);
@@ -605,7 +606,8 @@ router.post('/farms', verifyAdmin, farmMediaUpload, async (req, res) => {
             videos: videoUrls,
             category,
             subCategory,
-            availability
+            availability,
+            isActive: isActive === undefined ? true : isActive !== 'false' && isActive !== false
         });
 
         await farm.save();
@@ -631,7 +633,7 @@ router.put('/farms/:id', verifyAdmin, farmMediaUpload, async (req, res) => {
             videosCount: req.files?.videos ? req.files.videos.length : 0
         });
 
-        const { title, description, location, price, capacity, amenities, category, subCategory, availability, existingImages, existingVideos, videoLinks } = req.body;
+        const { title, description, location, price, capacity, amenities, category, subCategory, availability, existingImages, existingVideos, videoLinks, isActive } = req.body;
         
         let imageUrls = [];
         if (existingImages) {
@@ -680,6 +682,10 @@ router.put('/farms/:id', verifyAdmin, farmMediaUpload, async (req, res) => {
             availability
         };
 
+        if (isActive !== undefined) {
+            updateData.isActive = isActive !== 'false' && isActive !== false;
+        }
+
         const farm = await Farm.findByIdAndUpdate(req.params.id, updateData, { new: true });
         
         if (!farm) {
@@ -694,6 +700,51 @@ router.put('/farms/:id', verifyAdmin, farmMediaUpload, async (req, res) => {
             error: error.message,
             stack: process.env.NODE_ENV !== 'production' ? error.stack : undefined
         });
+    }
+});
+
+// @route   PATCH /api/admin/farms/:id/status
+// @desc    Toggle a farm's active/inactive status
+router.patch('/farms/:id/status', verifyAdmin, async (req, res) => {
+    try {
+        const { isActive } = req.body;
+
+        if (typeof isActive !== 'boolean') {
+            return res.status(400).json({ message: 'isActive must be a boolean' });
+        }
+
+        const farm = await Farm.findByIdAndUpdate(req.params.id, { isActive }, { new: true });
+
+        if (!farm) {
+            return res.status(404).json({ message: 'Farm not found' });
+        }
+
+        res.json(farm);
+    } catch (error) {
+        console.error('Error updating farm status:', error);
+        res.status(500).json({ message: 'Server Error', error: error.message });
+    }
+});
+
+// @route   PUT /api/admin/farms/:id/date-prices
+// @desc    Replace a farm's date-based nightly prices
+router.put('/farms/:id/date-prices', verifyAdmin, async (req, res) => {
+    try {
+        const datePrices = sanitizeDatePrices(req.body?.datePrices);
+        const farm = await Farm.findByIdAndUpdate(
+            req.params.id,
+            { datePrices },
+            { new: true, runValidators: true }
+        );
+
+        if (!farm) {
+            return res.status(404).json({ message: 'Farm not found' });
+        }
+
+        res.json(farm);
+    } catch (error) {
+        console.error('Error updating date prices:', error);
+        res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : 'Server Error', error: error.message });
     }
 });
 

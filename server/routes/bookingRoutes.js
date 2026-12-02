@@ -13,6 +13,7 @@ const { optionalAuth } = require('../middleware/authMiddleware');
 const { sendBookingWhatsAppConfirmation } = require('../utils/whatsapp');
 const { sendBookingConfirmationEmail, sendOwnerBookingNotificationEmail } = require('../utils/bookingEmail');
 const { sendBookingSMSConfirmation } = require('../utils/sms');
+const { calculateStayPrice } = require('../utils/datePricing');
 
 const ACTIVE_BOOKING_STATUSES = ['Confirmed', 'Pending', 'Approved'];
 const RETREAT_STAY_SLOT_LIMITS = {
@@ -347,10 +348,11 @@ function getVariationConfig(property, bookingVariation = {}) {
     )) || null;
 }
 
-function calculateBookingPricing(property, booking, nights) {
+function calculateBookingPricing(property, booking, startDate, endDate) {
     const variationConfig = getVariationConfig(property, booking.variation);
-    const nightlyPrice = Number(variationConfig?.price || property.price || booking.totalPrice || 0);
-    const totalPrice = nightlyPrice * nights;
+    const stay = calculateStayPrice(property, variationConfig, startDate, endDate);
+    const nights = Math.max(1, stay.nights);
+    const totalPrice = stay.totalPrice || Number(booking.totalPrice || 0) * nights;
     const tax = Math.round(totalPrice * 0.18);
     return { totalPrice, tax };
 }
@@ -997,8 +999,7 @@ router.put('/guest/:id', async (req, res) => {
             return res.status(400).json({ message: 'Check-in date cannot be in the past.' });
         }
 
-        const nights = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
-        const pricing = calculateBookingPricing(property, booking, nights);
+        const pricing = calculateBookingPricing(property, booking, start, end);
 
         booking.startDate = start;
         booking.endDate = end;

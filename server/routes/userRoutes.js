@@ -7,6 +7,7 @@ const BlockedDate = require('../models/BlockedDate');
 const OpenDate = require('../models/OpenDate');
 const bcrypt = require('bcryptjs');
 const { verifyToken } = require('../middleware/authMiddleware');
+const { calculateStayPrice } = require('../utils/datePricing');
 
 const getPhoneDigits = (phone = '') => String(phone).replace(/\D/g, '');
 const ACTIVE_BOOKING_STATUSES = ['Pending', 'Approved', 'Confirmed'];
@@ -47,10 +48,11 @@ const getVariationConfig = (property, bookingVariation = {}) => {
     )) || null;
 };
 
-const calculateBookingPricing = (property, booking, nights) => {
+const calculateBookingPricing = (property, booking, startDate, endDate) => {
     const variationConfig = getVariationConfig(property, booking.variation);
-    const nightlyPrice = Number(variationConfig?.price || property.price || booking.totalPrice || 0);
-    const totalPrice = nightlyPrice * nights;
+    const stay = calculateStayPrice(property, variationConfig, startDate, endDate);
+    const nights = Math.max(1, stay.nights);
+    const totalPrice = stay.totalPrice || Number(booking.totalPrice || 0) * nights;
     const tax = Math.round(totalPrice * 0.18);
     return { totalPrice, tax };
 };
@@ -320,8 +322,7 @@ router.put('/bookings/:id', verifyToken, async (req, res) => {
             return res.status(409).json({ message: 'Selected dates are blocked by the host. Please choose different dates.' });
         }
 
-        const nights = Math.ceil((nextEnd - nextStart) / (1000 * 60 * 60 * 24));
-        const pricing = calculateBookingPricing(property, booking, nights);
+        const pricing = calculateBookingPricing(property, booking, startDate, endDate);
 
         booking.startDate = nextStart;
         booking.endDate = nextEnd;

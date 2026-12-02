@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { calculateStayPrice } from '../utils/datePricing';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -120,7 +121,11 @@ const FarmDetails = () => {
         return isMudCottageFarm && !hasWholeOption ? [wholeMudCottageVariation, ...variations] : variations;
     })();
     const hasVariations = farmVariations.length > 0;
-    const nightlyPrice = selectedVariation?.price || farm?.price || 0;
+    const basePrice = selectedVariation?.price || farm?.price || 0;
+    // Nights can carry admin-set date prices, so price the selected stay night by night.
+    const stayPricing = calculateStayPrice(farm, selectedVariation, dateSelection[0].startDate, dateSelection[0].endDate);
+    const nightlyPrice = stayPricing.nights ? Math.round(stayPricing.totalPrice / stayPricing.nights) : basePrice;
+    const nightlyPriceSuffix = stayPricing.hasDatePricing ? 'avg / night' : '/ night';
     const guestLimit = selectedVariation?.capacity || farm?.capacity || 1;
     const isWholeMudCottageSelected = selectedVariation?.type === wholeMudCottageVariation.type;
 
@@ -684,8 +689,7 @@ const FarmDetails = () => {
             }
 
             const nights = Math.ceil((toLocalDateOnly(endDate) - toLocalDateOnly(startDate)) / (1000 * 60 * 60 * 24));
-            const basePrice = nightlyPrice;
-            const totalPrice = nights * basePrice;
+            const totalPrice = stayPricing.nights === nights ? stayPricing.totalPrice : nights * basePrice;
             const tax = Math.round(totalPrice * 0.18); // 18% GST example
 
             // Add this stay to the cart so customers can checkout multiple bookings together.
@@ -714,8 +718,9 @@ const FarmDetails = () => {
                     cottages: getVariationCottages(selectedVariation)
                 } : null,
                 pricing: {
-                    basePrice,
+                    basePrice: nightlyPrice,
                     nights,
+                    nightly: stayPricing.nightly,
                     totalPrice,
                     tax,
                     grandTotal: totalPrice + tax
@@ -771,7 +776,7 @@ const FarmDetails = () => {
                 : 3;
     const bookingSteps = ['Select Dates', 'Guest Details', 'Review', 'Book'];
     const selectedNights = Math.max(1, Math.ceil((dateSelection[0].endDate - dateSelection[0].startDate) / (1000 * 60 * 60 * 24)));
-    const selectedTotal = selectedNights * nightlyPrice;
+    const selectedTotal = stayPricing.nights ? stayPricing.totalPrice : selectedNights * nightlyPrice;
     const selectedTax = Math.round(selectedTotal * 0.18);
     const selectedGrandTotal = selectedTotal + selectedTax;
 
@@ -994,7 +999,7 @@ const FarmDetails = () => {
                         {dateSelection[0].startDate && dateSelection[0].endDate && !isBookingBlocked && (
                             <div className="flex justify-between items-end mb-4 md:mb-6">
                                 <span className="text-2xl md:text-3xl font-bold text-gray-900">₹{nightlyPrice}</span>
-                                <span className="text-gray-500 mb-1 text-sm md:text-base">/ night</span>
+                                <span className="text-gray-500 mb-1 text-sm md:text-base">{nightlyPriceSuffix}</span>
                             </div>
                         )}
 
@@ -1071,7 +1076,7 @@ const FarmDetails = () => {
                                             <div className="flex flex-wrap items-center gap-2">
                                                 {dateSelection[0].startDate && dateSelection[0].endDate && !isBookingBlocked && (
                                                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-black text-primary">
-                                                        Rs {nightlyPrice} / night
+                                                        Rs {nightlyPrice} {nightlyPriceSuffix}
                                                     </span>
                                                 )}
                                                 <span className="rounded-full bg-[#f0dfc5] px-3 py-1 text-xs font-black text-[#7a5527]">
@@ -1912,7 +1917,7 @@ const FarmDetails = () => {
                         <>
                             <p className="text-gray-900 font-bold text-lg">₹{selectedGrandTotal.toLocaleString('en-IN')}<span className="text-xs font-normal text-gray-500"> total</span></p>
                             <p className="truncate text-xs font-semibold text-gray-500">
-                                {selectedNights} night{selectedNights === 1 ? '' : 's'} · ₹{nightlyPrice.toLocaleString('en-IN')}/night · Tax ₹{selectedTax.toLocaleString('en-IN')}
+                                {selectedNights} night{selectedNights === 1 ? '' : 's'} · ₹{nightlyPrice.toLocaleString('en-IN')} {nightlyPriceSuffix} · Tax ₹{selectedTax.toLocaleString('en-IN')}
                             </p>
                         </>
                     ) : (

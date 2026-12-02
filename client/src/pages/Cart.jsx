@@ -76,9 +76,13 @@ const Cart = () => {
                         const isDayExperience = item.retreatMeta?.experience === 'day'
                             || item.retreatMeta?.package === 'Day Experience'
                             || item.pricing?.nights === 0;
+                        const nightlyPrices = (item.pricing?.nightly || []).map((night) => night.price);
+                        const hasDatePricing = new Set(nightlyPrices).size > 1;
                         const priceLabel = isDayExperience
                             ? `Farm experience only (${getGuestText(item.guests)})`
-                            : `Rs ${item.pricing?.basePrice} x ${item.pricing?.nights} nights`;
+                            : hasDatePricing
+                                ? `${item.pricing?.nights} nights (Rs ${Math.min(...nightlyPrices)} - Rs ${Math.max(...nightlyPrices)} per night)`
+                                : `Rs ${item.pricing?.basePrice} x ${item.pricing?.nights} nights`;
 
                         return (
                             <motion.div

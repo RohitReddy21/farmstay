@@ -8,7 +8,7 @@ const Farm = require('../models/Farm');
 router.get('/', async (req, res) => {
     try {
         const { location, minPrice, maxPrice, capacity } = req.query;
-        let query = {};
+        let query = { isActive: { $ne: false } };
 
         if (location) {
             query.location = { $regex: location, $options: 'i' };
@@ -36,7 +36,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
     try {
         const farm = await Farm.findById(req.params.id);
-        if (farm) {
+        if (farm && farm.isActive !== false) {
             res.json(farm);
         } else {
             res.status(404).json({ message: 'Farm not found' });

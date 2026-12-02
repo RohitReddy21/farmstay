@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import API_URL from '../config';
-import { ImagePlus, Pencil, PlusCircle, RefreshCw, Trash2, Video, X } from 'lucide-react';
+import AdminDatePricing from './AdminDatePricing';
+import { CalendarDays, ImagePlus, Pencil, PlusCircle, Power, RefreshCw, Trash2, Video, X } from 'lucide-react';
 
 const MAX_UPLOAD_FILE_SIZE_MB = 50;
 const MAX_UPLOAD_FILE_SIZE_BYTES = MAX_UPLOAD_FILE_SIZE_MB * 1024 * 1024;
@@ -32,6 +33,7 @@ const AdminFarmManager = () => {
     const [newImages, setNewImages] = useState([]);
     const [existingVideos, setExistingVideos] = useState([]);
     const [newVideos, setNewVideos] = useState([]);
+    const [pricingFarmId, setPricingFarmId] = useState(null);
 
     const getAuthConfig = useCallback(() => {
         const token = localStorage.getItem('token');
@@ -179,6 +181,21 @@ const AdminFarmManager = () => {
             setError(getErrorMessage(e2, 'Failed to save farm'));
         } finally {
             setSaving(false);
+        }
+    };
+
+    const onToggleStatus = async (farm) => {
+        const nextIsActive = !(farm.isActive !== false);
+        setError('');
+        try {
+            const { data } = await axios.patch(
+                `${API_URL}/api/admin/farms/${farm._id}/status`,
+                { isActive: nextIsActive },
+                getAuthConfig()
+            );
+            setFarms((prev) => prev.map((f) => (f._id === farm._id ? data : f)));
+        } catch (e) {
+            setError(getErrorMessage(e, 'Failed to update farm status'));
         }
     };
 
@@ -485,6 +502,16 @@ const AdminFarmManager = () => {
                 </form>
             )}
 
+            {pricingFarmId && farms.some((f) => f._id === pricingFarmId) && (
+                <AdminDatePricing
+                    key={pricingFarmId}
+                    farm={farms.find((f) => f._id === pricingFarmId)}
+                    getAuthConfig={getAuthConfig}
+                    onSaved={(updated) => setFarms((prev) => prev.map((f) => (f._id === updated._id ? updated : f)))}
+                    onClose={() => setPricingFarmId(null)}
+                />
+            )}
+
             {loading ? (
                 <div className="py-10 text-center text-gray-600">Loading farms...</div>
             ) : farms.length === 0 ? (
@@ -499,6 +526,7 @@ const AdminFarmManager = () => {
                                 <th className="text-left py-3 px-3 text-sm font-semibold text-gray-600">Price</th>
                                 <th className="text-left py-3 px-3 text-sm font-semibold text-gray-600">Capacity</th>
                                 <th className="text-left py-3 px-3 text-sm font-semibold text-gray-600">Images</th>
+                                <th className="text-left py-3 px-3 text-sm font-semibold text-gray-600">Status</th>
                                 <th className="text-right py-3 px-3 text-sm font-semibold text-gray-600">Actions</th>
                             </tr>
                         </thead>
@@ -524,7 +552,34 @@ const AdminFarmManager = () => {
                                     <td className="py-3 px-3 text-sm text-gray-700">{farm.capacity}</td>
                                     <td className="py-3 px-3 text-sm text-gray-700">{farm.images?.length || 0}</td>
                                     <td className="py-3 px-3">
+                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                            farm.isActive !== false
+                                                ? 'bg-green-50 text-green-700 border border-green-200'
+                                                : 'bg-gray-100 text-gray-600 border border-gray-200'
+                                        }`}>
+                                            {farm.isActive !== false ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </td>
+                                    <td className="py-3 px-3">
                                         <div className="flex justify-end gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => onToggleStatus(farm)}
+                                                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg border ${
+                                                    farm.isActive !== false
+                                                        ? 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                                                        : 'border-green-200 text-green-700 hover:bg-green-50'
+                                                }`}
+                                            >
+                                                <Power size={16} /> {farm.isActive !== false ? 'Deactivate' : 'Activate'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPricingFarmId(farm._id)}
+                                                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
+                                            >
+                                                <CalendarDays size={16} /> Date Prices{farm.datePrices?.length ? ` (${farm.datePrices.length})` : ''}
+                                            </button>
                                             <button
                                                 type="button"
                                                 onClick={() => startEdit(farm)}
