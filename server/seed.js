@@ -111,21 +111,27 @@ const vineyardContent = {
     ]
 };
 
+// Runs on every server start, so it must never overwrite data edited in the admin panel.
+// It only fills an empty database.
 const seedData = async () => {
     try {
-        await User.deleteOne({ email: 'admin@farmstay.com' });
-        await User.deleteOne({ email: 'browncowsdairy@gmail.com' });
-        await User.create({
-            name: 'Admin',
-            email: 'browncowsdairy@gmail.com',
-            password: 'admin123',
-            role: 'admin',
-            isEmailVerified: true
-        });
-        console.log('Admin user reset/created');
+        const adminExists = await User.exists({ email: 'browncowsdairy@gmail.com' });
+        if (!adminExists) {
+            await User.create({
+                name: 'Admin',
+                email: 'browncowsdairy@gmail.com',
+                password: 'admin123',
+                role: 'admin',
+                isEmailVerified: true
+            });
+            console.log('Admin user created');
+        }
 
-        await Farm.deleteMany({});
-        console.log('Cleared existing farms');
+        const farmCount = await Farm.countDocuments();
+        if (farmCount > 0) {
+            console.log(`Skipping farm seed: ${farmCount} farms already exist`);
+            return;
+        }
 
         console.log('Seeding data...');
 
