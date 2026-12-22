@@ -12,6 +12,7 @@ import PageTransition from './components/PageTransition';
 import Chatbot from './components/Chatbot';
 import Footer from './components/layout/Footer';
 
+const PrintedFarmLink = lazy(() => import('./components/PrintedFarmLink'));
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -44,6 +45,8 @@ const AnimatedRoutes = () => {
                 <Route path="/farms" element={<PageTransition><Farms /></PageTransition>} />
                 <Route path="/blogs" element={<PageTransition><Blogs /></PageTransition>} />
                 <Route path="/blogs/:slug" element={<PageTransition><BlogDetails /></PageTransition>} />
+                {/* Printed in the Vineyard video QR code */}
+                <Route path="/farm/6aba39293049fa5fde26bd22" element={<PrintedFarmLink title="Vineyard Farm Stay" />} />
                 <Route path="/farm/:id" element={<PageTransition><FarmDetails /></PageTransition>} />
                 <Route path="/2-day-learning-retreat" element={<PageTransition><LearningRetreat /></PageTransition>} />
                 <Route path="/learning-retreat" element={<PageTransition><LearningRetreat /></PageTransition>} />
