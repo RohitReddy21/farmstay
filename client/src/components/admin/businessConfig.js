@@ -40,7 +40,12 @@ export const RECORD_TYPES = {
             { name: 'bookedOn', label: 'Booked on', type: 'date' },
             { name: 'price', label: 'Price (₹)', type: 'number', required: true, column: true },
             { name: 'source', label: 'Source', type: 'select', options: ['Offline', 'Airbnb', 'Other'], column: true },
-            { name: 'units', label: 'Units', type: 'multi', options: ['Mud cottage', 'Limestone villa', 'Vineyard Farmstay'], column: true },
+            { name: 'units', label: 'Units', type: 'multi', options: [
+                'Vineyard Farmstay',
+                'Limestone villa', 'Limestone villa 1', 'Limestone villa 2',
+                'Mud cottage', 'Mud cottage 1', 'Mud cottage 2', 'Mud cottage 3', 'Mud cottage 4'
+            ], column: true,
+            hint: 'Dates are blocked for these. "Limestone villa" or "Mud cottage" without a number blocks all of them.' },
             { name: 'extras', label: 'Extras', type: 'textarea' }
         ]
     },

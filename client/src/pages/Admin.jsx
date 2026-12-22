@@ -91,7 +91,7 @@ const getCalendarDayStatus = (farm, date, bookings, blockedDates, openDates = []
 };
 
 const statusStyles = {
-    booked: 'border-[#b9d8ae] bg-[#eef7e9] text-[#2f5f32]',
+    booked: 'border-[#2f6b3a] bg-[#2f6b3a] text-white',
     pending: 'border-[#ead7b8] bg-[#fff6dd] text-[#8a642d]',
     blocked: 'border-[#ded6ca] bg-[#f1eee7] text-[#7b6a58]',
     open: 'border-[#b8d7ea] bg-[#eef8ff] text-[#245b7a]',
@@ -136,6 +136,7 @@ const Admin = () => {
     const [farms, setFarms] = useState([]);
     const [blockedDates, setBlockedDates] = useState([]);
     const [openDates, setOpenDates] = useState([]);
+    const [stayBlocks, setStayBlocks] = useState([]);
     const [coupons, setCoupons] = useState([]);
     const [couponForm, setCouponForm] = useState(getDefaultCouponForm);
     const [couponSaving, setCouponSaving] = useState(false);
@@ -195,6 +196,9 @@ const Admin = () => {
 
             const openDatesRes = await axios.get(`${API_URL}/api/admin/open-dates`, authConfig());
             setOpenDates(openDatesRes.data);
+
+            const stayBlocksRes = await axios.get(`${API_URL}/api/admin/business/calendar/blocks`, authConfig());
+            setStayBlocks(stayBlocksRes.data);
 
             const couponsRes = await axios.get(`${API_URL}/api/admin/coupons`, authConfig());
             setCoupons(couponsRes.data);
@@ -389,11 +393,25 @@ const Admin = () => {
     };
 
     const selectedFarm = farms.find((farm) => farm._id === selectedFarmId);
+    const calendarBookings = [...bookings, ...stayBlocks.map((block) => {
+        const lastNight = new Date(`${block.endDate}T00:00:00`);
+        lastNight.setDate(lastNight.getDate() - 1);
+        return {
+            _id: block._id,
+            property: block.farm,
+            status: 'Confirmed',
+            startDate: `${block.startDate}T00:00:00`,
+            endDate: lastNight,
+            guestDetails: { name: block.guest },
+            source: block.source,
+            variation: { cottages: block.cottages }
+        };
+    })];
     const calendarDays = getMonthGrid(calendarMonth);
     const visibleMonth = calendarMonth.getMonth();
     const calendarStats = calendarDays.reduce((stats, day) => {
         if (day.getMonth() !== visibleMonth) return stats;
-        const status = getCalendarDayStatus(selectedFarm, day, bookings, blockedDates, openDates).type;
+        const status = getCalendarDayStatus(selectedFarm, day, calendarBookings, blockedDates, openDates).type;
         stats[status] += 1;
         return stats;
     }, { booked: 0, pending: 0, blocked: 0, open: 0, available: 0 });
@@ -633,7 +651,7 @@ const Admin = () => {
                 formatDateKey={formatDateKey}
                 getCalendarDayStatus={getCalendarDayStatus}
                 selectedFarm={selectedFarm}
-                bookings={bookings}
+                bookings={calendarBookings}
                 blockedDates={blockedDates}
                 openDates={openDates}
                 visibleMonth={visibleMonth}

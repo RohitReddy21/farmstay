@@ -1,6 +1,9 @@
 const express = require('express');
 const { verifyAdmin } = require('../middleware/authMiddleware');
 
+const Farm = require('../models/Farm');
+const { getStayBlocks } = require('../utils/stayBlocks');
+
 const router = express.Router();
 router.use(verifyAdmin);
 
@@ -30,6 +33,17 @@ const handle = (fn) => async (req, res) => {
         res.status(invalid ? 400 : 500).json({ message: invalid ? error.message : 'Server Error' });
     }
 };
+
+// Stays mapped onto farms, for the admin calendar.
+router.get('/calendar/blocks', async (req, res) => {
+    try {
+        const farms = await Farm.find({}).select('title variations').lean();
+        res.json(await getStayBlocks(farms));
+    } catch (error) {
+        console.error('Calendar blocks error:', error.message);
+        res.status(500).json({ message: 'Server Error' });
+    }
+});
 
 router.get('/:type', handle(async (req, res, { model, sort }) => {
     res.json(await model.find({}).sort(sort).lean());

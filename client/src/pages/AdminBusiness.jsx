@@ -101,7 +101,7 @@ const AdminBusiness = () => {
     ];
 
     return (
-        <div className="mx-auto w-full max-w-7xl px-2 py-5 sm:px-4 sm:py-8">
+        <div className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 sm:py-8">
             <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                 <div>
                     <Link to="/admin" className="text-sm font-semibold text-[#8a642d]">← Admin Dashboard</Link>

@@ -342,7 +342,7 @@ const AdminCalendarSection = ({
                                 return (
                                     <div
                                         key={dayKey}
-                                        className={`min-h-[118px] border-b border-r border-[#ead7b8] p-2 ${isMuted ? 'bg-[#f8efdf]/55 text-gray-400' : 'bg-white'}`}
+                                        className={`min-h-[118px] border-b border-r border-[#ead7b8] p-2 ${isMuted ? 'bg-[#f8efdf]/55 text-gray-400' : status.type === 'booked' ? 'bg-[#e8f3e4]' : 'bg-white'}`}
                                     >
                                         <div className="mb-2 flex items-center justify-between gap-2">
                                             <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${isToday ? 'bg-primary text-white' : 'text-[#211b14]'}`}>
@@ -356,8 +356,15 @@ const AdminCalendarSection = ({
                                         </div>
 
                                         {!isMuted && status.bookings.slice(0, 2).map((booking) => (
-                                            <div key={booking._id} className="mb-1 truncate rounded-md bg-[#f8efdf] px-2 py-1 text-[11px] font-semibold text-[#211b14]">
-                                                {booking.guestDetails?.name || booking.user?.name || 'Guest'}
+                                            <div
+                                                key={booking._id}
+                                                title={`${booking.guestDetails?.name || booking.user?.name || 'Guest'} · ${booking.source || 'Website'}`}
+                                                className={`mb-1 rounded-md px-2 py-1 text-white ${booking.status === 'Pending' ? 'bg-[#8a642d]' : 'bg-[#2f6b3a]'}`}
+                                            >
+                                                <div className="truncate text-xs font-bold">{booking.guestDetails?.name || booking.user?.name || 'Guest'}</div>
+                                                <div className="truncate text-[10px] opacity-90">
+                                                    {[booking.source || 'Website', ...(booking.variation?.cottages || []).map((name) => `Cottage ${name.split('-').pop().trim()}`)].join(' · ')}
+                                                </div>
                                             </div>
                                         ))}
                                         {!isMuted && status.bookings.length > 2 && (

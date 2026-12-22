@@ -1,58 +1,117 @@
+import { CalendarCheck, IndianRupee, Milk, Users } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { RECORD_TYPES, formatDay, formatMoney, todayKey } from './businessConfig';
 
-const sum = (list, field = 'price') => list.reduce((total, item) => total + (Number(item[field]) || 0), 0);
-
+// Colour follows the entity, so a channel keeps its colour whatever its rank.
+const COLORS = {
+    Shopify: '#2a78d6', Amazon: '#eb6834', WhatsApp: '#1baf7a', Website: '#4a3aa7',
+    Offline: '#2a78d6', Airbnb: '#eb6834', Other: '#8b8b86'
+};
 const OUTCOMES = ['booked', 'pending', 'notResponding', 'dateNotFixed', 'notInterested', 'noStatus'];
 const REASONS = ['lostPrice', 'lostTooFar', 'lostWantsPool', 'lostFullAdvance', 'lostPlanCancelled'];
-const leadLabel = (name) => RECORD_TYPES.leads.fields.find((field) => field.name === name).label.replace('Lost: ', '');
+
+const sum = (list, field = 'price') => list.reduce((total, item) => total + (Number(item[field]) || 0), 0);
+const rate = (part, total) => (total ? `${((part / total) * 100).toFixed(1)}%` : '-');
+const leadLabel = (name) => {
+    const label = RECORD_TYPES.leads.fields.find((field) => field.name === name).label.replace('Lost: ', '');
+    return label.charAt(0).toUpperCase() + label.slice(1);
+};
 
 const groupBy = (list, getKey) => list.reduce((groups, item) => {
-    [].concat(getKey(item)).forEach((key) => {
-        (groups[key] ||= []).push(item);
-    });
+    (groups[getKey(item)] ||= []).push(item);
     return groups;
 }, {});
 
-const monthName = (key) => (key === 'No date'
-    ? key
-    : new Date(`${key}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }));
+const revenueBy = (list, field) => Object.entries(groupBy(list, (item) => item[field]))
+    .map(([name, items]) => ({ name, count: items.length, value: sum(items) }))
+    .sort((a, b) => b.value - a.value);
 
-const Panel = ({ title, children }) => (
-    <section className="rounded-xl border border-[#ead7b8] bg-white p-4">
-        <h2 className="mb-3 font-bold text-[#211b14]">{title}</h2>
-        {children}
+const byMonth = (list, field) => Object.entries(groupBy(list.filter((item) => item[field]), (item) => item[field].slice(0, 7)))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, items]) => ({
+        name: new Date(`${key}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }),
+        value: sum(items)
+    }));
+
+const Panel = ({ title, subtitle, children, className = '' }) => (
+    <section className={`rounded-2xl border border-[#ead7b8] bg-white p-5 shadow-sm ${className}`}>
+        <h2 className="font-bold text-[#211b14]">{title}</h2>
+        {subtitle && <p className="text-xs text-[#9a8b78]">{subtitle}</p>}
+        <div className="mt-4">{children}</div>
     </section>
 );
 
-// rows: [label, count, value used for the bar, text shown on the right]
+const Empty = () => <p className="text-sm text-[#7b6a58]">No data yet.</p>;
+
+const Donut = ({ rows }) => {
+    const total = sum(rows, 'value');
+    if (!total) return <Empty />;
+
+    return (
+        <div className="flex flex-col items-center gap-5 sm:flex-row">
+            <div className="relative h-44 w-44 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                        <Pie data={rows} dataKey="value" nameKey="name" innerRadius={56} outerRadius={84} stroke="#fff" strokeWidth={2} isAnimationActive={false}>
+                            {rows.map((row) => <Cell key={row.name} fill={COLORS[row.name] || COLORS.Other} />)}
+                        </Pie>
+                        <Tooltip formatter={(value) => formatMoney(value)} />
+                    </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-[11px] text-[#9a8b78]">Total</span>
+                    <span className="font-bold text-[#211b14]">{formatMoney(total)}</span>
+                </div>
+            </div>
+            <ul className="w-full space-y-2 text-sm">
+                {rows.map((row) => (
+                    <li key={row.name} className="flex items-center gap-2 text-[#645747]">
+                        <span className="h-3 w-3 rounded-sm" style={{ background: COLORS[row.name] || COLORS.Other }} />
+                        <span>{row.name} <span className="text-[#9a8b78]">({row.count})</span></span>
+                        <span className="ml-auto font-semibold text-[#211b14]">{formatMoney(row.value)}</span>
+                        <span className="w-12 text-right text-xs text-[#9a8b78]">{Math.round((row.value / total) * 100)}%</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+const Columns = ({ rows }) => (rows.length ? (
+    <div className="h-56">
+        <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#f1eee7" />
+                <XAxis dataKey="name" tickLine={false} axisLine={{ stroke: '#ead7b8' }} tick={{ fontSize: 11, fill: '#7b6a58' }} />
+                <YAxis width={44} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#9a8b78' }} tickFormatter={(value) => (value >= 1000 ? `${value / 1000}k` : value)} />
+                <Tooltip cursor={{ fill: '#fffaf1' }} formatter={(value) => [formatMoney(value), 'Revenue']} />
+                <Bar dataKey="value" fill="#8a642d" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+            </BarChart>
+        </ResponsiveContainer>
+    </div>
+) : <Empty />);
+
+// rows: { name, value (bar length), text }
 const Bars = ({ rows }) => {
-    const max = Math.max(1, ...rows.map((row) => row[2]));
-    if (!rows.length) return <p className="text-sm text-[#7b6a58]">No data yet.</p>;
+    const max = Math.max(1, ...rows.map((row) => row.value));
+    if (!rows.length) return <Empty />;
 
     return (
         <ul className="space-y-3">
-            {rows.map(([label, count, value, text]) => (
-                <li key={label} className="text-sm">
+            {rows.map((row) => (
+                <li key={row.name} className="text-sm">
                     <div className="flex justify-between gap-3 text-[#645747]">
-                        <span>{label} <span className="text-[#9a8b78]">({count})</span></span>
-                        <span className="font-semibold text-[#211b14]">{text}</span>
+                        <span>{row.name}</span>
+                        <span className="font-semibold text-[#211b14]">{row.text}</span>
                     </div>
-                    <div className="mt-1 h-2 rounded-full bg-[#f1eee7]">
-                        <div className="h-2 rounded-full bg-[#8a642d]" style={{ width: `${(value / max) * 100}%` }} />
+                    <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#f4efe5]">
+                        <div className="h-full rounded-full bg-[#8a642d]" style={{ width: `${(row.value / max) * 100}%` }} />
                     </div>
                 </li>
             ))}
         </ul>
     );
 };
-
-const revenueRows = (groups, label = (key) => key) => Object.entries(groups)
-    .map(([key, list]) => [label(key), list.length, sum(list), formatMoney(sum(list))]);
-
-const byMonth = (list, field) => revenueRows(
-    Object.fromEntries(Object.entries(groupBy(list, (item) => item[field]?.slice(0, 7) || 'No date')).sort()),
-    monthName
-);
 
 const BusinessOverview = ({ orders, stays, leads }) => {
     const soldOrders = orders.filter((order) => order.status !== 'RTO');
@@ -61,61 +120,71 @@ const BusinessOverview = ({ orders, stays, leads }) => {
         .sort((a, b) => a.stayStart.localeCompare(b.stayStart));
     const totalLeads = sum(leads, 'total');
     const booked = sum(leads, 'booked');
-    const rate = (part, total) => (total ? `${((part / total) * 100).toFixed(1)}%` : '-');
 
     const cards = [
-        ['Ghee revenue', formatMoney(sum(soldOrders)), `${soldOrders.length} orders (RTO excluded)`],
-        ['Farmstay revenue', formatMoney(sum(stays)), `${stays.length} stays (${upcoming.length} upcoming)`],
-        ['Ad leads', totalLeads, 'Meta and Google'],
-        ['Lead booking rate', rate(booked, totalLeads), `${booked} booked, ${totalLeads - booked} not booked`]
+        { label: 'Total revenue', value: formatMoney(sum(soldOrders) + sum(stays)), hint: 'Ghee and farmstay', Icon: IndianRupee, tone: 'bg-[#211b14] text-white' },
+        { label: 'Ghee revenue', value: formatMoney(sum(soldOrders)), hint: `${soldOrders.length} orders (RTO excluded)`, Icon: Milk, tone: 'bg-[#fff6dd] text-[#211b14]' },
+        { label: 'Farmstay revenue', value: formatMoney(sum(stays)), hint: `${stays.length} stays · ${upcoming.length} upcoming`, Icon: CalendarCheck, tone: 'bg-[#e8f3e4] text-[#211b14]' },
+        { label: 'Lead booking rate', value: rate(booked, totalLeads), hint: `${booked} booked of ${totalLeads} ad leads`, Icon: Users, tone: 'bg-[#eef5fd] text-[#211b14]' }
     ];
 
     const countRows = (names) => names
-        .map((name) => [leadLabel(name), sum(leads, name)])
-        .filter(([, value]) => value > 0)
-        .sort((x, y) => y[1] - x[1])
-        .map(([label, value]) => [label, value, value, rate(value, totalLeads)]);
+        .map((name) => ({ name: leadLabel(name), value: sum(leads, name) }))
+        .filter((row) => row.value > 0)
+        .sort((a, b) => b.value - a.value)
+        .map((row) => ({ ...row, text: `${row.value} · ${rate(row.value, totalLeads)}` }));
 
-    const platformRows = Object.entries(groupBy(leads, (lead) => lead.platform)).map(([key, list]) => {
+    const platformRows = Object.entries(groupBy(leads, (lead) => lead.platform)).map(([name, list]) => {
         const total = sum(list, 'total');
         const won = sum(list, 'booked');
-        return [key, total, total ? won / total : 0, `${won} booked · ${rate(won, total)}`];
+        return { name: `${name} (${total} leads)`, value: total ? won / total : 0, text: `${won} booked · ${rate(won, total)}` };
     });
 
     return (
         <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {cards.map(([label, value, hint]) => (
-                    <div key={label} className="rounded-xl border border-[#ead7b8] bg-white p-4">
-                        <p className="text-sm text-[#7b6a58]">{label}</p>
-                        <p className="text-2xl font-bold text-[#211b14]">{value}</p>
-                        <p className="text-xs text-[#9a8b78]">{hint}</p>
+                {cards.map(({ label, value, hint, Icon, tone }) => (
+                    <div key={label} className={`rounded-2xl border border-[#ead7b8] p-5 shadow-sm ${tone}`}>
+                        <div className="flex items-center justify-between text-sm opacity-80">
+                            <span>{label}</span>
+                            <Icon size={20} aria-hidden="true" />
+                        </div>
+                        <p className="mt-2 text-3xl font-bold">{value}</p>
+                        <p className="mt-1 text-xs opacity-70">{hint}</p>
                     </div>
                 ))}
             </div>
 
-            <Panel title="Upcoming stays">
+            <Panel title="Upcoming stays" subtitle="These dates are blocked on the calendar">
                 {!upcoming.length && <p className="text-sm text-[#7b6a58]">No upcoming stays.</p>}
-                <ul className="divide-y divide-[#f1eee7] text-sm text-[#645747]">
-                    {upcoming.map((stay) => (
-                        <li key={stay._id} className="flex flex-wrap justify-between gap-2 py-2">
-                            <span className="font-semibold text-[#211b14]">{stay.guest}</span>
-                            <span>{formatDay(stay.stayStart)} – {formatDay(stay.stayEnd)}</span>
-                            <span>{stay.units?.join(', ') || '-'}</span>
-                            <span>{formatMoney(stay.price)}</span>
-                        </li>
-                    ))}
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {upcoming.map((stay) => {
+                        const start = new Date(`${stay.stayStart}T00:00:00`);
+                        return (
+                            <li key={stay._id} className="flex gap-3 rounded-xl border border-[#d5e7cf] bg-[#f4faf1] p-3">
+                                <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-[#2f6b3a] text-white">
+                                    <span className="text-lg font-bold leading-none">{start.getDate()}</span>
+                                    <span className="text-[11px] uppercase">{start.toLocaleDateString('en-IN', { month: 'short' })}</span>
+                                </div>
+                                <div className="min-w-0 text-sm">
+                                    <p className="truncate font-bold text-[#211b14]">{stay.guest}</p>
+                                    <p className="truncate text-[#645747]">{stay.units?.join(', ') || '-'}</p>
+                                    <p className="text-xs text-[#7b6a58]">Until {formatDay(stay.stayEnd)} · {formatMoney(stay.price)}</p>
+                                </div>
+                            </li>
+                        );
+                    })}
                 </ul>
             </Panel>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Ghee revenue by channel"><Bars rows={revenueRows(groupBy(soldOrders, (order) => order.channel))} /></Panel>
-                <Panel title="Ghee revenue by month"><Bars rows={byMonth(soldOrders, 'orderDate')} /></Panel>
-                <Panel title="Farmstay revenue by source"><Bars rows={revenueRows(groupBy(stays, (stay) => stay.source))} /></Panel>
-                <Panel title="Farmstay revenue by check-in month"><Bars rows={byMonth(stays, 'stayStart')} /></Panel>
+                <Panel title="Ghee revenue by channel"><Donut rows={revenueBy(soldOrders, 'channel')} /></Panel>
+                <Panel title="Farmstay revenue by source"><Donut rows={revenueBy(stays, 'source')} /></Panel>
+                <Panel title="Ghee revenue by month"><Columns rows={byMonth(soldOrders, 'orderDate')} /></Panel>
+                <Panel title="Farmstay revenue by check-in month"><Columns rows={byMonth(stays, 'stayStart')} /></Panel>
                 <Panel title="Lead outcomes"><Bars rows={countRows(OUTCOMES)} /></Panel>
-                <Panel title="Conversion by ad platform"><Bars rows={platformRows} /></Panel>
-                <Panel title="Why leads were not booked"><Bars rows={countRows(REASONS)} /></Panel>
+                <Panel title="Why leads were not booked" subtitle="A lead can give more than one reason"><Bars rows={countRows(REASONS)} /></Panel>
+                <Panel title="Conversion by ad platform" className="lg:col-span-2"><Bars rows={platformRows} /></Panel>
             </div>
         </div>
     );

@@ -6,6 +6,7 @@ const Booking = require('../models/Booking');
 const Farm = require('../models/Farm');
 const Payment = require('../models/Payment');
 const BlockedDate = require('../models/BlockedDate');
+const { getStayBlocks, hasStayConflict } = require('../utils/stayBlocks');
 const OpenDate = require('../models/OpenDate');
 const Coupon = require('../models/Coupon');
 const mongoose = require('mongoose');
@@ -402,6 +403,12 @@ async function validateBookingAvailability({ propertyId, roomId, startDate, endD
     const manuallyBlocked = await hasManualDateBlock(propertyId, start, end);
     if (manuallyBlocked) {
         const error = new Error('Selected dates are blocked by the host. Please choose different dates.');
+        error.statusCode = 409;
+        throw error;
+    }
+
+    if (await hasStayConflict(property, toDateValue(start), toDateValue(end), getSelectedCottages(variation))) {
+        const error = new Error('Selected dates are already booked. Please choose different dates.');
         error.statusCode = 409;
         throw error;
     }
@@ -1033,8 +1040,18 @@ router.get('/property/:id/availability', async (req, res) => {
         }).select('startDate endDate room variation status');
         const blockedDates = await BlockedDate.find({ farm: req.params.id }).select('startDate endDate reason');
         const openDates = await OpenDate.find({ farm: req.params.id }).select('startDate endDate reason cottages');
+        const farm = await Farm.findById(req.params.id).select('title variations').lean();
+        const stays = farm ? await getStayBlocks([farm]) : [];
         res.json([
             ...bookings.map((booking) => booking.toObject()),
+            // Public response: dates only, never the guest's name.
+            ...stays.map((stay) => ({
+                _id: stay._id,
+                startDate: stay.startDate,
+                endDate: stay.endDate,
+                source: 'stay',
+                variation: stay.cottages.length ? { cottages: stay.cottages } : null
+            })),
             ...blockedDates.map((block) => ({
                 _id: block._id,
                 startDate: block.startDate,

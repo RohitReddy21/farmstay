@@ -12,7 +12,11 @@ const stayRecordSchema = new mongoose.Schema({
     bookedOn: day,
     price: { type: Number, required: true, min: 0 },
     source: { type: String, enum: ['Offline', 'Airbnb', 'Other'], default: 'Offline' },
-    units: [{ type: String, enum: ['Mud cottage', 'Limestone villa', 'Vineyard Farmstay'] }],
+    units: [{ type: String, enum: [
+        'Vineyard Farmstay',
+        'Limestone villa', 'Limestone villa 1', 'Limestone villa 2',
+        'Mud cottage', 'Mud cottage 1', 'Mud cottage 2', 'Mud cottage 3', 'Mud cottage 4'
+    ] }],
     extras: { type: String, default: '', trim: true },
     externalId: { type: String, unique: true, sparse: true }
 }, { timestamps: true });
