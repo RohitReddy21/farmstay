@@ -1,6 +1,6 @@
 import { CalendarCheck, IndianRupee, Milk, Users } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { RECORD_TYPES, formatDay, formatMoney, todayKey } from './businessConfig';
+import { formatDay, formatMoney, leadConversion, percent, todayKey } from './businessConfig';
 
 // Colour follows the entity, so a channel keeps its colour whatever its rank.
 const COLORS = {
@@ -9,15 +9,7 @@ const COLORS = {
 };
 const ORIGINS = ['Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Airbnb', 'Direct', 'Other', 'Not recorded'];
 const CONVERTED = ['Meta ad', 'Google ad', 'Reference', 'Repeat customer'];
-const OUTCOMES = ['booked', 'pending', 'notResponding', 'dateNotFixed', 'notInterested', 'noStatus'];
-const REASONS = ['lostPrice', 'lostTooFar', 'lostWantsPool', 'lostFullAdvance', 'lostPlanCancelled'];
-
 const sum = (list, field = 'price') => list.reduce((total, item) => total + (Number(item[field]) || 0), 0);
-const rate = (part, total) => (total ? `${((part / total) * 100).toFixed(1)}%` : '-');
-const leadLabel = (name) => {
-    const label = RECORD_TYPES.leads.fields.find((field) => field.name === name).label.replace('Lost: ', '');
-    return label.charAt(0).toUpperCase() + label.slice(1);
-};
 
 const groupBy = (list, getKey) => list.reduce((groups, item) => {
     (groups[getKey(item)] ||= []).push(item);
@@ -94,8 +86,8 @@ const Columns = ({ rows }) => (rows.length ? (
 ) : <Empty />);
 
 // rows: { name, value (bar length), text }
-const Bars = ({ rows }) => {
-    const max = Math.max(1, ...rows.map((row) => row.value));
+const Bars = ({ rows, max }) => {
+    const scale = max || Math.max(1, ...rows.map((row) => row.value));
     if (!rows.length) return <Empty />;
 
     return (
@@ -107,7 +99,7 @@ const Bars = ({ rows }) => {
                         <span className="font-semibold text-[#211b14]">{row.text}</span>
                     </div>
                     <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#f4efe5]">
-                        <div className="h-full rounded-full bg-[#8a642d]" style={{ width: `${(row.value / max) * 100}%` }} />
+                        <div className="h-full rounded-full bg-[#8a642d]" style={{ width: `${(row.value / scale) * 100}%` }} />
                     </div>
                 </li>
             ))}
@@ -127,7 +119,7 @@ const BusinessOverview = ({ orders, stays, leads }) => {
         { label: 'Total revenue', value: formatMoney(sum(soldOrders) + sum(stays)), hint: 'Ghee and farmstay', Icon: IndianRupee, tone: 'bg-[#211b14] text-white' },
         { label: 'Ghee revenue', value: formatMoney(sum(soldOrders)), hint: `${soldOrders.length} orders (RTO excluded)`, Icon: Milk, tone: 'bg-[#fff6dd] text-[#211b14]' },
         { label: 'Farmstay revenue', value: formatMoney(sum(stays)), hint: `${stays.length} stays · ${upcoming.length} upcoming`, Icon: CalendarCheck, tone: 'bg-[#e8f3e4] text-[#211b14]' },
-        { label: 'Lead booking rate', value: rate(booked, totalLeads), hint: `${booked} booked of ${totalLeads} ad leads`, Icon: Users, tone: 'bg-[#eef5fd] text-[#211b14]' }
+        { label: 'Lead booking rate', value: percent(booked, totalLeads), hint: `${booked} booked of ${totalLeads} ad leads`, Icon: Users, tone: 'bg-[#eef5fd] text-[#211b14]' }
     ];
 
     const sales = [
@@ -142,17 +134,13 @@ const BusinessOverview = ({ orders, stays, leads }) => {
         .filter((sale) => CONVERTED.includes(sale.origin))
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-    const countRows = (names) => names
-        .map((name) => ({ name: leadLabel(name), value: sum(leads, name) }))
-        .filter((row) => row.value > 0)
-        .sort((a, b) => b.value - a.value)
-        .map((row) => ({ ...row, text: `${row.value} · ${rate(row.value, totalLeads)}` }));
+    const conversion = leadConversion(leads);
 
     const platformRows = Object.entries(groupBy(leads, (lead) => lead.platform)).map(([name, list]) => {
         const total = sum(list, 'total');
         const won = sum(list, 'booked');
         const revenue = sum(sales.filter((sale) => sale.origin === `${name} ad`));
-        return { name: `${name} (${total} leads)`, value: total ? won / total : 0, text: `${won} booked · ${rate(won, total)}${revenue ? ` · ${formatMoney(revenue)}` : ''}` };
+        return { name: `${name} (${total} leads)`, value: total ? won / total : 0, text: `${won} booked · ${percent(won, total)}${revenue ? ` · ${formatMoney(revenue)}` : ''}` };
     });
 
     return (
@@ -217,8 +205,21 @@ const BusinessOverview = ({ orders, stays, leads }) => {
                 <Panel title="Farmstay revenue by source"><Donut rows={revenueBy(stays, 'source')} /></Panel>
                 <Panel title="Ghee revenue by month"><Columns rows={byMonth(soldOrders, 'orderDate')} /></Panel>
                 <Panel title="Farmstay revenue by check-in month"><Columns rows={byMonth(stays, 'stayStart')} /></Panel>
-                <Panel title="Lead outcomes"><Bars rows={countRows(OUTCOMES)} /></Panel>
-                <Panel title="Why leads were not booked" subtitle="A lead can give more than one reason"><Bars rows={countRows(REASONS)} /></Panel>
+                <Panel title="Lead conversion" className="lg:col-span-2">
+                    <Bars rows={[{ name: 'Converted', value: conversion.converted, text: `${percent(conversion.converted, conversion.total)} (${conversion.converted})` }]} max={conversion.total} />
+                    <div className="mt-4">
+                        <Bars rows={[{ name: 'Not converted', value: conversion.notConverted, text: `${percent(conversion.notConverted, conversion.total)} (${conversion.notConverted})` }]} max={conversion.total} />
+                    </div>
+                    {conversion.reasons.length > 0 && (
+                        <div className="ml-2 mt-3 border-l-2 border-[#ead7b8] pl-4">
+                            <p className="mb-2 text-xs text-[#9a8b78]">Reasons, as a share of those not converted. A lead can give more than one.</p>
+                            <Bars
+                                rows={conversion.reasons.map((reason) => ({ name: reason.label, value: reason.count, text: `${percent(reason.count, conversion.notConverted)} (${reason.count})` }))}
+                                max={conversion.notConverted}
+                            />
+                        </div>
+                    )}
+                </Panel>
                 <Panel title="Conversion by ad platform" className="lg:col-span-2"><Bars rows={platformRows} /></Panel>
             </div>
         </div>

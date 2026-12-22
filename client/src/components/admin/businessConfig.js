@@ -10,7 +10,25 @@ export const todayKey = () => {
 };
 
 // Left on "Automatic", Airbnb stays and returning customers are filled in by the server.
-const CAME_FROM = { name: 'cameFrom', label: 'Came from', type: 'select', options: ['', 'Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Direct', 'Other'], column: true };
+const CAME_FROM = { name: 'cameFrom', label: 'Came from', type: 'select', options: ['', 'Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Direct', 'Other'] };
+
+export const percent = (part, total) => (total ? `${((part / total) * 100).toFixed(1)}%` : '-');
+
+// Converted and not converted counts, with the reasons given by those who did not book.
+export const leadConversion = (leads) => {
+    const add = (name) => leads.reduce((total, lead) => total + (Number(lead[name]) || 0), 0);
+    const total = add('total');
+    const converted = add('booked');
+    const notConverted = Math.max(total - converted, 0);
+    const reasons = [
+        ['lostPrice', 'Price too high'], ['lostTooFar', 'Location too far'], ['lostWantsPool', 'Wants a pool'],
+        ['lostFullAdvance', 'Full advance required'], ['lostPlanCancelled', 'Plan cancelled']
+    ]
+        .map(([name, label]) => ({ label, count: add(name) }))
+        .filter((reason) => reason.count > 0)
+        .sort((a, b) => b.count - a.count);
+    return { total, converted, notConverted, reasons };
+};
 
 // Field types: text (default), number, date, textarea, select, multi.
 // `column: true` shows the field in the table.
@@ -58,16 +76,22 @@ export const RECORD_TYPES = {
         label: 'Lead Summary',
         singular: 'lead summary',
         plural: 'lead summaries',
+        // The table shows only these; the form below still keeps every count.
+        tableColumns: [
+            { name: 'platform', label: 'Platform' },
+            { name: 'converted', label: 'Converted' },
+            { name: 'notConverted', label: 'Not converted' }
+        ],
         fields: [
-            { name: 'from', label: 'From', type: 'date', required: true, column: true },
-            { name: 'to', label: 'To', type: 'date', column: true },
-            { name: 'platform', label: 'Platform', type: 'select', options: ['Meta', 'Google', 'Not recorded', 'Other'], column: true },
-            { name: 'total', label: 'Total leads', type: 'number', required: true, column: true },
-            { name: 'booked', label: 'Booked', type: 'number', column: true },
-            { name: 'pending', label: 'Pending', type: 'number', column: true },
-            { name: 'notResponding', label: 'Not responding', type: 'number', column: true },
+            { name: 'from', label: 'From', type: 'date', required: true },
+            { name: 'to', label: 'To', type: 'date' },
+            { name: 'platform', label: 'Platform', type: 'select', options: ['Meta', 'Google', 'Not recorded', 'Other'] },
+            { name: 'total', label: 'Total leads', type: 'number', required: true },
+            { name: 'booked', label: 'Booked', type: 'number' },
+            { name: 'pending', label: 'Pending', type: 'number' },
+            { name: 'notResponding', label: 'Not responding', type: 'number' },
             { name: 'dateNotFixed', label: 'Date not fixed', type: 'number' },
-            { name: 'notInterested', label: 'Not interested', type: 'number', column: true },
+            { name: 'notInterested', label: 'Not interested', type: 'number' },
             { name: 'noStatus', label: 'No status', type: 'number' },
             { name: 'lostPrice', label: 'Lost: price', type: 'number' },
             { name: 'lostTooFar', label: 'Lost: too far', type: 'number' },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { RECORD_TYPES, formatDay, formatMoney } from './businessConfig';
+import { RECORD_TYPES, formatDay, formatMoney, leadConversion, percent } from './businessConfig';
 
 const PAGE_SIZE = 25;
 
@@ -37,8 +37,36 @@ const BADGES = {
 
 const isRight = (field) => field.type === 'number';
 
+const renderLeadCell = (name, record) => {
+    const { total, converted, notConverted, reasons } = leadConversion([record]);
+    if (name === 'platform') {
+        return (
+            <div>
+                <div className="font-semibold text-[#211b14]">{record.platform}</div>
+                <div className="whitespace-nowrap text-xs text-[#9a8b78]">{formatDay(record.from)} to {formatDay(record.to)} · {total} leads</div>
+            </div>
+        );
+    }
+    const count = name === 'converted' ? converted : notConverted;
+    return (
+        <div>
+            <div className="font-bold text-[#211b14]">{percent(count, total)} <span className="font-normal text-[#7b6a58]">({count})</span></div>
+            {name === 'notConverted' && reasons.length > 0 && (
+                <ul className="mt-1 space-y-0.5 border-l-2 border-[#ead7b8] pl-3 text-xs">
+                    {reasons.map((reason) => (
+                        <li key={reason.label}>{reason.label}: <span className="font-semibold">{percent(reason.count, notConverted)}</span> ({reason.count})</li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+};
+
 const renderCell = (field, record, isFirst) => {
-    const value = field.name === 'cameFrom' ? record.origin : record[field.name];
+    if (['platform', 'converted', 'notConverted'].includes(field.name) && 'total' in record) return renderLeadCell(field.name, record);
+    // A stay's Source column says where the guest came from when that is known.
+    const origin = record.origin && record.origin !== 'Not recorded' ? record.origin : null;
+    const value = field.name === 'source' ? origin || record.source : record[field.name];
     if (field.type === 'select' && value) {
         return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${BADGES[value] || 'bg-[#f1eee7] text-[#645747]'}`}>{value}</span>;
     }
@@ -65,7 +93,7 @@ const inputClass = 'w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2
 
 const BusinessRecords = ({ type, records, onSave, onDelete }) => {
     const { fields, singular, plural = `${singular}s` } = RECORD_TYPES[type];
-    const columns = fields.filter((field) => field.column);
+    const columns = RECORD_TYPES[type].tableColumns || fields.filter((field) => field.column);
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(0);
     const [form, setForm] = useState(null);
@@ -190,7 +218,7 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
                         {filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((record) => (
                             <tr key={record._id} className="transition even:bg-[#fdfbf6] hover:bg-[#fff6e6]">
                                 {columns.map((field, index) => (
-                                    <td key={field.name} className={`px-4 py-3 align-middle ${isRight(field) ? 'text-right font-semibold tabular-nums text-[#211b14]' : ''}`}>
+                                    <td key={field.name} className={`px-4 py-3 ${type === 'leads' ? 'align-top' : 'align-middle'} ${isRight(field) ? 'text-right font-semibold tabular-nums text-[#211b14]' : ''}`}>
                                         {renderCell(field, record, index === 0)}
                                     </td>
                                 ))}
