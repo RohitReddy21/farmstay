@@ -9,6 +9,9 @@ export const todayKey = () => {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+// Left on "Automatic", Airbnb stays and returning customers are filled in by the server.
+const CAME_FROM = { name: 'cameFrom', label: 'Came from', type: 'select', options: ['', 'Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Direct', 'Other'], column: true };
+
 // Field types: text (default), number, date, textarea, select, multi.
 // `column: true` shows the field in the table.
 export const RECORD_TYPES = {
@@ -23,6 +26,7 @@ export const RECORD_TYPES = {
             { name: 'quantity', label: 'Quantity', column: true },
             { name: 'price', label: 'Price (₹)', type: 'number', required: true, column: true },
             { name: 'channel', label: 'Channel', type: 'select', options: ['Shopify', 'Amazon', 'WhatsApp', 'Website', 'Other'], column: true },
+            CAME_FROM,
             { name: 'status', label: 'Status', type: 'select', options: ['Pending', 'Delivered', 'Check', 'RTO'], column: true },
             { name: 'orderDate', label: 'Order date', type: 'date', column: true },
             { name: 'deliveredDate', label: 'Delivered date', type: 'date' }
@@ -40,6 +44,7 @@ export const RECORD_TYPES = {
             { name: 'bookedOn', label: 'Booked on', type: 'date' },
             { name: 'price', label: 'Price (₹)', type: 'number', required: true, column: true },
             { name: 'source', label: 'Source', type: 'select', options: ['Offline', 'Airbnb', 'Other'], column: true },
+            CAME_FROM,
             { name: 'units', label: 'Units', type: 'multi', options: [
                 'Vineyard Farmstay',
                 'Limestone villa', 'Limestone villa 1', 'Limestone villa 2',

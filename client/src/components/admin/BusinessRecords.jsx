@@ -28,13 +28,17 @@ const BADGES = {
     Amazon: 'bg-[#fdebe2] text-[#99421b]',
     Airbnb: 'bg-[#fdebe2] text-[#99421b]',
     WhatsApp: 'bg-[#e2f5ee] text-[#11704f]',
-    Meta: 'bg-[#eceafa] text-[#3c2f86]'
+    Meta: 'bg-[#eceafa] text-[#3c2f86]',
+    'Meta ad': 'bg-[#eceafa] text-[#3c2f86]',
+    'Google ad': 'bg-[#e7f1fc] text-[#1d5699]',
+    Reference: 'bg-[#e2f5ee] text-[#11704f]',
+    'Repeat customer': 'bg-[#e5f3e0] text-[#2f5f32]'
 };
 
 const isRight = (field) => field.type === 'number';
 
 const renderCell = (field, record, isFirst) => {
-    const value = record[field.name];
+    const value = field.name === 'cameFrom' ? record.origin : record[field.name];
     if (field.type === 'select' && value) {
         return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${BADGES[value] || 'bg-[#f1eee7] text-[#645747]'}`}>{value}</span>;
     }
@@ -70,7 +74,7 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
 
     const needle = query.trim().toLowerCase();
     const filtered = needle
-        ? records.filter((record) => fields.some((field) => String(record[field.name] ?? '').toLowerCase().includes(needle)))
+        ? records.filter((record) => fields.some((field) => String((field.name === 'cameFrom' ? record.origin : record[field.name]) ?? '').toLowerCase().includes(needle)))
         : records;
     const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, pageCount - 1);
@@ -110,7 +114,7 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
         if (field.type === 'select') {
             return (
                 <select {...common}>
-                    {field.options.map((option) => <option key={option} value={option}>{option || 'Not recorded'}</option>)}
+                    {field.options.map((option) => <option key={option} value={option}>{option || 'Automatic'}</option>)}
                 </select>
             );
         }

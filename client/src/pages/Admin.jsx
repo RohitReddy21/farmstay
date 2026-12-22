@@ -137,6 +137,7 @@ const Admin = () => {
     const [blockedDates, setBlockedDates] = useState([]);
     const [openDates, setOpenDates] = useState([]);
     const [stayBlocks, setStayBlocks] = useState([]);
+    const [stays, setStays] = useState([]);
     const [coupons, setCoupons] = useState([]);
     const [couponForm, setCouponForm] = useState(getDefaultCouponForm);
     const [couponSaving, setCouponSaving] = useState(false);
@@ -199,6 +200,9 @@ const Admin = () => {
 
             const stayBlocksRes = await axios.get(`${API_URL}/api/admin/business/calendar/blocks`, authConfig());
             setStayBlocks(stayBlocksRes.data);
+
+            const staysRes = await axios.get(`${API_URL}/api/admin/business/stays`, authConfig());
+            setStays(staysRes.data);
 
             const couponsRes = await axios.get(`${API_URL}/api/admin/coupons`, authConfig());
             setCoupons(couponsRes.data);
@@ -287,6 +291,22 @@ const Admin = () => {
         }
     };
 
+    // The Bookings Table lists website bookings together with offline and Airbnb stays.
+    const tableBookings = [...bookings, ...stays.map((stay) => ({
+        _id: stay._id,
+        isStay: true,
+        propertyTitle: stay.units?.join(', ') || 'Unit not recorded',
+        guestDetails: { name: stay.guest, phone: stay.phone },
+        startDate: `${stay.stayStart}T00:00:00`,
+        endDate: stay.stayEnd ? `${stay.stayEnd}T00:00:00` : undefined,
+        createdAt: stay.bookedOn ? `${stay.bookedOn}T00:00:00` : undefined,
+        guests: stay.guests,
+        totalPrice: stay.price,
+        paymentStatus: stay.source,
+        origin: stay.origin,
+        status: (stay.stayEnd || stay.stayStart) < formatDateKey(new Date()) ? 'Completed' : 'Confirmed'
+    }))].sort((first, second) => new Date(second.startDate) - new Date(first.startDate));
+
     const downloadBookings = () => {
         const headers = [
             'Booking ID',
@@ -309,7 +329,7 @@ const Admin = () => {
             'Booked On'
         ];
 
-        const rows = bookings.map((b) => [
+        const rows = tableBookings.map((b) => [
             b._id,
             b.property?.title || b.propertyTitle || b.farm?.title || 'Unknown Property',
             b.property?.location || b.propertyLocation || b.farm?.location || '',
@@ -403,7 +423,7 @@ const Admin = () => {
             startDate: `${block.startDate}T00:00:00`,
             endDate: lastNight,
             guestDetails: { name: block.guest },
-            source: block.source,
+            source: [block.source, block.origin].filter((value, index) => value && value !== 'Not recorded' && (index === 0 || value !== block.source)).join(' · '),
             variation: { cottages: block.cottages }
         };
     })];
@@ -423,7 +443,7 @@ const Admin = () => {
         .sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const filteredBookings = bookings.filter((booking) => {
+    const filteredBookings = tableBookings.filter((booking) => {
         if (bookingFilter === 'pending') return booking.status === 'Pending';
         if (bookingFilter === 'upcoming') return new Date(booking.startDate) >= today && !['Cancelled', 'Rejected', 'Completed'].includes(booking.status);
         if (bookingFilter === 'cod') return booking.paymentStatus === 'COD' || booking.paymentMethod === 'COD';
@@ -432,12 +452,12 @@ const Admin = () => {
         return true;
     });
     const quickFilters = [
-        { key: 'all', label: 'All', count: bookings.length },
-        { key: 'pending', label: 'Pending', count: bookings.filter((booking) => booking.status === 'Pending').length },
-        { key: 'upcoming', label: 'Upcoming', count: bookings.filter((booking) => new Date(booking.startDate) >= today && !['Cancelled', 'Rejected', 'Completed'].includes(booking.status)).length },
-        { key: 'cod', label: 'COD', count: bookings.filter((booking) => booking.paymentStatus === 'COD' || booking.paymentMethod === 'COD').length },
-        { key: 'paid', label: 'Paid', count: bookings.filter((booking) => ['Authorized', 'Captured'].includes(booking.paymentStatus)).length },
-        { key: 'rejected', label: 'Rejected', count: bookings.filter((booking) => booking.status === 'Rejected').length },
+        { key: 'all', label: 'All', count: tableBookings.length },
+        { key: 'pending', label: 'Pending', count: tableBookings.filter((booking) => booking.status === 'Pending').length },
+        { key: 'upcoming', label: 'Upcoming', count: tableBookings.filter((booking) => new Date(booking.startDate) >= today && !['Cancelled', 'Rejected', 'Completed'].includes(booking.status)).length },
+        { key: 'cod', label: 'COD', count: tableBookings.filter((booking) => booking.paymentStatus === 'COD' || booking.paymentMethod === 'COD').length },
+        { key: 'paid', label: 'Paid', count: tableBookings.filter((booking) => ['Authorized', 'Captured'].includes(booking.paymentStatus)).length },
+        { key: 'rejected', label: 'Rejected', count: tableBookings.filter((booking) => booking.status === 'Rejected').length },
         { key: 'blocked', label: 'Blocked Dates', count: blockedDates.length }
     ];
 
@@ -664,7 +684,7 @@ const Admin = () => {
                 quickFilters={quickFilters}
                 filteredBookings={filteredBookings}
                 blockedDates={blockedDates}
-                bookings={bookings}
+                bookings={tableBookings}
                 downloadBookings={downloadBookings}
                 onDeleteBlockedDate={handleDeleteBlockedDate}
                 onBookingStatus={handleBookingStatus}

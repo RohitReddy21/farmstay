@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 const AdminBookingsSection = ({
     bookingFilter,
     setBookingFilter,
@@ -104,12 +106,12 @@ const AdminBookingsSection = ({
                                 <td className="px-4 py-3">
                                     <div className="font-bold text-gray-900">{booking.property?.title || booking.propertyTitle || booking.farm?.title || 'Unknown Property'}</div>
                                     <div className="text-xs text-gray-500">{booking.property?.location || booking.propertyLocation || booking.farm?.location || ''}</div>
-                                    <div className="mt-1 text-[11px] text-gray-400">ID: {booking._id}</div>
+                                    <div className="mt-1 text-[11px] text-gray-400">{booking.isStay ? 'Added by admin' : `ID: ${booking._id}`}</div>
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="font-semibold text-gray-900">{booking.guestDetails?.name || booking.user?.name || 'Unknown'}</div>
                                     <a href={`tel:${booking.guestDetails?.phone}`} className="block text-primary hover:underline">{booking.guestDetails?.phone || '-'}</a>
-                                    <a href={`mailto:${booking.guestDetails?.email || booking.user?.email}`} className="block text-xs text-gray-500 hover:underline">{booking.guestDetails?.email || booking.user?.email || '-'}</a>
+                                    {!booking.isStay && <a href={`mailto:${booking.guestDetails?.email || booking.user?.email}`} className="block text-xs text-gray-500 hover:underline">{booking.guestDetails?.email || booking.user?.email || '-'}</a>}
                                 </td>
                                 <td className="px-4 py-3">
                                     <div>{formatDate(booking.startDate)}</div>
@@ -119,15 +121,24 @@ const AdminBookingsSection = ({
                                 <td className="px-4 py-3">{getGuests(booking.guests)}</td>
                                 <td className="px-4 py-3">
                                     <div className="font-bold text-primary">Rs {getBookingNetTotal(booking).toLocaleString('en-IN')}</div>
-                                    <div className="text-xs text-gray-500">Base Rs {Number(booking.totalPrice || 0).toLocaleString('en-IN')}</div>
-                                    <div className="text-xs text-gray-500">Tax Rs {Number(booking.tax || 0).toLocaleString('en-IN')}</div>
+                                    {!booking.isStay && (
+                                        <>
+                                            <div className="text-xs text-gray-500">Base Rs {Number(booking.totalPrice || 0).toLocaleString('en-IN')}</div>
+                                            <div className="text-xs text-gray-500">Tax Rs {Number(booking.tax || 0).toLocaleString('en-IN')}</div>
+                                        </>
+                                    )}
                                     {Number(booking.discountAmount || 0) > 0 && (
                                         <div className="text-xs font-semibold text-[#3f6b3f]">
                                             Coupon {booking.couponCode}: -Rs {Number(booking.discountAmount || 0).toLocaleString('en-IN')}
                                         </div>
                                     )}
                                 </td>
-                                <td className="px-4 py-3">{booking.paymentStatus || 'Pending'}</td>
+                                <td className="px-4 py-3">
+                                    {booking.paymentStatus || 'Pending'}
+                                    {booking.origin && booking.origin !== 'Not recorded' && booking.origin !== booking.paymentStatus && (
+                                        <div className="text-xs text-gray-500">{booking.origin}</div>
+                                    )}
+                                </td>
                                 <td className="px-4 py-3">
                                     <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${booking.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
                                             booking.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
@@ -144,6 +155,11 @@ const AdminBookingsSection = ({
                                     )}
                                 </td>
                                 <td className="px-4 py-3">
+                                    {booking.isStay ? (
+                                        <Link to="/admin/business" className="text-xs font-semibold text-[#8a642d] hover:underline">
+                                            Manage in Business Dashboard
+                                        </Link>
+                                    ) : (
                                     <div className="flex min-w-[150px] flex-col gap-2">
                                         {booking.status !== 'Confirmed' && booking.status !== 'Completed' && (
                                             <button
@@ -171,6 +187,7 @@ const AdminBookingsSection = ({
                                             Delete
                                         </button>
                                     </div>
+                                    )}
                                 </td>
                             </tr>
                         ))}

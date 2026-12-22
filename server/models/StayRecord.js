@@ -18,6 +18,7 @@ const stayRecordSchema = new mongoose.Schema({
         'Mud cottage', 'Mud cottage 1', 'Mud cottage 2', 'Mud cottage 3', 'Mud cottage 4'
     ] }],
     extras: { type: String, default: '', trim: true },
+    cameFrom: { type: String, enum: ['', 'Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Direct', 'Other'], default: '' },
     externalId: { type: String, unique: true, sparse: true }
 }, { timestamps: true });
 

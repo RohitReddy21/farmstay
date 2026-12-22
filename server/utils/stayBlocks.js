@@ -1,4 +1,5 @@
 const StayRecord = require('../models/StayRecord');
+const { originOf, loadHistory } = require('./origins');
 
 const nextDay = (key) => {
     const date = new Date(`${key}T00:00:00Z`);
@@ -40,6 +41,7 @@ const toBlock = (stay, farm) => {
         farm: String(farm._id),
         guest: stay.guest,
         source: stay.source,
+        origin: stay.origin,
         startDate: stay.stayStart,
         endDate: stay.stayEnd > stay.stayStart ? stay.stayEnd : nextDay(stay.stayStart),
         cottages
@@ -47,7 +49,8 @@ const toBlock = (stay, farm) => {
 };
 
 const getStayBlocks = async (farms) => {
-    const stays = await StayRecord.find({}).lean();
+    const [records, history] = await Promise.all([StayRecord.find({}).lean(), loadHistory()]);
+    const stays = records.map((stay) => ({ ...stay, origin: originOf(stay, history) }));
     return farms.flatMap((farm) => stays.map((stay) => toBlock(stay, farm)).filter(Boolean));
 };
 

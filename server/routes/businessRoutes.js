@@ -3,6 +3,7 @@ const { verifyAdmin } = require('../middleware/authMiddleware');
 
 const Farm = require('../models/Farm');
 const { getStayBlocks } = require('../utils/stayBlocks');
+const { originOf, loadHistory } = require('../utils/origins');
 
 const router = express.Router();
 router.use(verifyAdmin);
@@ -46,7 +47,11 @@ router.get('/calendar/blocks', async (req, res) => {
 });
 
 router.get('/:type', handle(async (req, res, { model, sort }) => {
-    res.json(await model.find({}).sort(sort).lean());
+    const records = await model.find({}).sort(sort).lean();
+    if (req.params.type === 'leads') return res.json(records);
+
+    const history = await loadHistory();
+    res.json(records.map((record) => ({ ...record, origin: originOf(record, history) })));
 }));
 
 router.post('/:type', handle(async (req, res, { model }) => {

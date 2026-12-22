@@ -7,6 +7,8 @@ const COLORS = {
     Shopify: '#2a78d6', Amazon: '#eb6834', WhatsApp: '#1baf7a', Website: '#4a3aa7',
     Offline: '#2a78d6', Airbnb: '#eb6834', Other: '#8b8b86'
 };
+const ORIGINS = ['Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Airbnb', 'Direct', 'Other', 'Not recorded'];
+const CONVERTED = ['Meta ad', 'Google ad', 'Reference', 'Repeat customer'];
 const OUTCOMES = ['booked', 'pending', 'notResponding', 'dateNotFixed', 'notInterested', 'noStatus'];
 const REASONS = ['lostPrice', 'lostTooFar', 'lostWantsPool', 'lostFullAdvance', 'lostPlanCancelled'];
 
@@ -128,6 +130,18 @@ const BusinessOverview = ({ orders, stays, leads }) => {
         { label: 'Lead booking rate', value: rate(booked, totalLeads), hint: `${booked} booked of ${totalLeads} ad leads`, Icon: Users, tone: 'bg-[#eef5fd] text-[#211b14]' }
     ];
 
+    const sales = [
+        ...stays.map((stay) => ({ ...stay, name: stay.guest, date: stay.stayStart, kind: 'Farmstay' })),
+        ...soldOrders.map((order) => ({ ...order, name: order.customer, date: order.orderDate, kind: 'Ghee' }))
+    ];
+    const originRows = ORIGINS
+        .map((name) => ({ name, list: sales.filter((sale) => sale.origin === name) }))
+        .filter(({ list }) => list.length)
+        .map(({ name, list }) => ({ name, value: sum(list), text: `${list.length} · ${formatMoney(sum(list))}` }));
+    const converted = sales
+        .filter((sale) => CONVERTED.includes(sale.origin))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
     const countRows = (names) => names
         .map((name) => ({ name: leadLabel(name), value: sum(leads, name) }))
         .filter((row) => row.value > 0)
@@ -137,7 +151,8 @@ const BusinessOverview = ({ orders, stays, leads }) => {
     const platformRows = Object.entries(groupBy(leads, (lead) => lead.platform)).map(([name, list]) => {
         const total = sum(list, 'total');
         const won = sum(list, 'booked');
-        return { name: `${name} (${total} leads)`, value: total ? won / total : 0, text: `${won} booked · ${rate(won, total)}` };
+        const revenue = sum(sales.filter((sale) => sale.origin === `${name} ad`));
+        return { name: `${name} (${total} leads)`, value: total ? won / total : 0, text: `${won} booked · ${rate(won, total)}${revenue ? ` · ${formatMoney(revenue)}` : ''}` };
     });
 
     return (
@@ -178,6 +193,26 @@ const BusinessOverview = ({ orders, stays, leads }) => {
             </Panel>
 
             <div className="grid gap-4 lg:grid-cols-2">
+                <Panel title="Where customers come from" subtitle="Farmstay stays and ghee orders">
+                    <Bars rows={originRows} />
+                </Panel>
+                <Panel title="Converted customers" subtitle="From ads, references and repeat visits">
+                    {!converted.length && <p className="text-sm text-[#7b6a58]">Set "Came from" on a stay or order to list it here.</p>}
+                    <ul className="max-h-80 divide-y divide-[#f1eee7] overflow-auto text-sm">
+                        {converted.map((sale) => (
+                            <li key={sale._id} className="flex items-center justify-between gap-3 py-2">
+                                <div className="min-w-0">
+                                    <p className="truncate font-semibold text-[#211b14]">{sale.name}</p>
+                                    <p className="text-xs text-[#9a8b78]">{sale.kind} · {formatDay(sale.date)}</p>
+                                </div>
+                                <div className="shrink-0 text-right">
+                                    <p className="font-semibold text-[#211b14]">{formatMoney(sale.price)}</p>
+                                    <p className="text-xs text-[#7b6a58]">{sale.origin}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </Panel>
                 <Panel title="Ghee revenue by channel"><Donut rows={revenueBy(soldOrders, 'channel')} /></Panel>
                 <Panel title="Farmstay revenue by source"><Donut rows={revenueBy(stays, 'source')} /></Panel>
                 <Panel title="Ghee revenue by month"><Columns rows={byMonth(soldOrders, 'orderDate')} /></Panel>

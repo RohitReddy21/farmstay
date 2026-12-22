@@ -14,6 +14,7 @@ const gheeOrderSchema = new mongoose.Schema({
     status: { type: String, enum: ['Delivered', 'Pending', 'Check', 'RTO'], default: 'Pending' },
     orderDate: day,
     deliveredDate: day,
+    cameFrom: { type: String, enum: ['', 'Meta ad', 'Google ad', 'Reference', 'Repeat customer', 'Direct', 'Other'], default: '' },
     externalId: { type: String, unique: true, sparse: true }
 }, { timestamps: true });
 
