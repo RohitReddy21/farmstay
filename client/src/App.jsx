@@ -20,6 +20,7 @@ const Farms = lazy(() => import('./pages/Farms'));
 const FarmDetails = lazy(() => import('./pages/FarmDetails'));
 const LearningRetreat = lazy(() => import('./pages/LearningRetreat'));
 const Admin = lazy(() => import('./pages/Admin'));
+const AdminBusiness = lazy(() => import('./pages/AdminBusiness'));
 const Database = lazy(() => import('./pages/Database'));
 const Success = lazy(() => import('./pages/Success'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -51,6 +52,7 @@ const AnimatedRoutes = () => {
                 <Route path="/2-day-learning-retreat" element={<PageTransition><LearningRetreat /></PageTransition>} />
                 <Route path="/learning-retreat" element={<PageTransition><LearningRetreat /></PageTransition>} />
                 <Route path="/admin" element={<PageTransition><Admin /></PageTransition>} />
+                <Route path="/admin/business" element={<PageTransition><AdminBusiness /></PageTransition>} />
                 <Route path="/database" element={<PageTransition><Database /></PageTransition>} />
                 <Route path="/success" element={<PageTransition><Success /></PageTransition>} />
                 <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />

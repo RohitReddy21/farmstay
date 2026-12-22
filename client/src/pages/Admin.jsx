@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API_URL from '../config';
 import RegisteredUsersSection from '../components/admin/RegisteredUsersSection';
 import AdminBookingsSection from '../components/admin/AdminBookingsSection';
@@ -569,6 +569,12 @@ const Admin = () => {
         <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
             <div className="order-1 mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                 <h1 className="text-3xl font-bold text-[#211b14]">Admin Dashboard</h1>
+                <Link
+                    to="/admin/business"
+                    className="rounded-lg bg-[#211b14] px-4 py-2 text-center font-semibold text-white md:ml-auto"
+                >
+                    Business Dashboard
+                </Link>
                 <button
                     onClick={handleResetContent}
                     className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"

@@ -193,6 +193,7 @@ app.use('/api/farms', require('./routes/farmRoutes'));
 app.use('/api/blogs', require('./routes/blogRoutes'));
 app.use('/api/admin/blogs', require('./routes/blogAdminRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/admin/business', require('./routes/businessRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/db', require('./routes/dbViewerRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
