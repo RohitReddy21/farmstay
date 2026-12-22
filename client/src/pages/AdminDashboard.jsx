@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import API_URL from '../config';
 import { useAuth } from '../context/AuthContext';
+import { canOpenAdmin } from '../utils/access';
 import { useNavigate } from 'react-router-dom';
 import AdminFarmManager from '../components/AdminFarmManager';
 import {
@@ -23,7 +24,7 @@ const AdminDashboard = () => {
             navigate('/login');
             return;
         }
-        if (user.role !== 'admin') {
+        if (!canOpenAdmin(user)) {
             setLoading(false);
             navigate('/');
             return;
@@ -48,7 +49,7 @@ const AdminDashboard = () => {
     }, [user, navigate]);
 
     if (!user) return null;
-    if (user.role !== 'admin') return null;
+    if (!canOpenAdmin(user)) return null;
 
     if (loading) return <div className="flex justify-center items-center h-screen">Loading Analytics...</div>;
     if (!data) return <div className="text-center py-20">Failed to load dashboard data</div>;

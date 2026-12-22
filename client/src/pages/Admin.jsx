@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import API_URL from '../config';
+import { canOpenAdmin, useReadOnly } from '../utils/access';
 import RegisteredUsersSection from '../components/admin/RegisteredUsersSection';
 import AdminBookingsSection from '../components/admin/AdminBookingsSection';
 import PrivateCouponsSection from '../components/admin/PrivateCouponsSection';
@@ -162,6 +163,7 @@ const Admin = () => {
     const [openNotice, setOpenNotice] = useState('');
     const [bookingFilter, setBookingFilter] = useState('all');
     const { user } = useAuth();
+    const readOnly = useReadOnly();
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -169,7 +171,7 @@ const Admin = () => {
             navigate('/login');
             return;
         }
-        if (user.role !== 'admin') {
+        if (!canOpenAdmin(user)) {
             navigate('/');
             return;
         }
@@ -179,6 +181,11 @@ const Admin = () => {
     const authConfig = () => ({
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
+
+    const handleAddUser = async (email, role) => {
+        await axios.post(`${API_URL}/api/admin/users`, { email, role }, authConfig());
+        await fetchData();
+    };
 
     const fetchData = async () => {
         try {
@@ -613,17 +620,22 @@ const Admin = () => {
                 >
                     Business Dashboard
                 </Link>
-                <button
-                    onClick={handleResetContent}
-                    className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
-                >
-                    Reset Website Content
-                </button>
+                {readOnly ? (
+                    <span className="rounded-full border border-[#ead7b8] bg-[#fffaf1] px-3 py-1 text-xs font-bold uppercase text-[#7a5527]">View only</span>
+                ) : (
+                    <button
+                        onClick={handleResetContent}
+                        className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
+                    >
+                        Reset Website Content
+                    </button>
+                )}
             </div>
 
             <BlogManager />
 
             <PrivateCouponsSection
+                readOnly={readOnly}
                 coupons={coupons}
                 couponForm={couponForm}
                 couponError={couponError}
@@ -637,12 +649,15 @@ const Admin = () => {
             />
 
             <RegisteredUsersSection
+                readOnly={readOnly}
+                onAddUser={handleAddUser}
                 users={users}
                 onRoleUpdate={handleRoleUpdate}
                 onDeleteUser={handleDeleteUser}
             />
 
             <AdminCalendarSection
+                readOnly={readOnly}
                 farms={farms}
                 selectedFarmId={selectedFarmId}
                 onSelectedFarmChange={handleSelectedFarmChange}
@@ -679,6 +694,7 @@ const Admin = () => {
             />
 
             <AdminBookingsSection
+                readOnly={readOnly}
                 bookingFilter={bookingFilter}
                 setBookingFilter={setBookingFilter}
                 quickFilters={quickFilters}

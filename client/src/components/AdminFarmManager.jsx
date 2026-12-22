@@ -1,3 +1,4 @@
+import { useReadOnly } from '../utils/access';
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import API_URL from '../config';
@@ -21,6 +22,7 @@ const EMPTY_FORM = {
 };
 
 const AdminFarmManager = () => {
+    const readOnly = useReadOnly();
     const [farms, setFarms] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -240,8 +242,9 @@ const AdminFarmManager = () => {
                     </button>
                     <button
                         type="button"
+                        hidden={readOnly}
                         onClick={startCreate}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-white hover:bg-primary-800"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-white hover:bg-primary-800 [&[hidden]]:hidden"
                     >
                         <PlusCircle size={16} /> New Farm
                     </button>
@@ -598,7 +601,7 @@ const AdminFarmManager = () => {
                                         </span>
                                     </td>
                                     <td className="py-3 px-3">
-                                        <div className="flex justify-end gap-2">
+                                        <div className={readOnly ? 'hidden' : 'flex justify-end gap-2'}>
                                             <button
                                                 type="button"
                                                 onClick={() => onToggleStatus(farm)}

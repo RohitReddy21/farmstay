@@ -33,7 +33,8 @@ const AdminCalendarSection = ({
     blockedDates,
     openDates,
     visibleMonth,
-    formatDate
+    formatDate,
+    readOnly
 }) => {
     const selectedFarmCottageOptions = Array.from(new Set(
         (selectedFarm?.variations || []).flatMap((variation) => variation.availableCottages || [])
@@ -110,149 +111,151 @@ const AdminCalendarSection = ({
                     ))}
                 </div>
 
-                <div className="mb-4 grid gap-4 lg:grid-cols-2">
-                    <form onSubmit={onCreateBlockedDate} className="rounded-xl border border-[#ead7b8] bg-[#fffaf1] p-4">
-                        <div className="mb-3 flex items-center gap-2 text-[#7a5527]">
-                            <Ban size={18} />
-                            <h3 className="font-bold text-[#211b14]">Block Dates Manually</h3>
-                        </div>
-
-                        {blockError && (
-                            <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-                                {blockError}
+                {!readOnly && (
+                    <div className="mb-4 grid gap-4 lg:grid-cols-2">
+                        <form onSubmit={onCreateBlockedDate} className="rounded-xl border border-[#ead7b8] bg-[#fffaf1] p-4">
+                            <div className="mb-3 flex items-center gap-2 text-[#7a5527]">
+                                <Ban size={18} />
+                                <h3 className="font-bold text-[#211b14]">Block Dates Manually</h3>
                             </div>
-                        )}
 
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            <label className="text-sm font-bold text-[#211b14]">
-                                Start Date
-                                <input
-                                    type="date"
-                                    value={blockForm.startDate}
-                                    onChange={(event) => onBlockFormChange('startDate', event.target.value)}
-                                    className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
-                                />
-                            </label>
-                            <label className="text-sm font-bold text-[#211b14]">
-                                End Date
-                                <input
-                                    type="date"
-                                    min={blockForm.startDate}
-                                    value={blockForm.endDate}
-                                    onChange={(event) => onBlockFormChange('endDate', event.target.value)}
-                                    className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
-                                />
-                            </label>
-                            <label className="text-sm font-bold text-[#211b14]">
-                                Reason
-                                <input
-                                    type="text"
-                                    value={blockForm.reason}
-                                    onChange={(event) => onBlockFormChange('reason', event.target.value)}
-                                    placeholder="Maintenance"
-                                    className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
-                                />
-                            </label>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={blockSaving}
-                            className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-bold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-70"
-                        >
-                            {blockSaving ? <Loader size={18} className="animate-spin" /> : <Plus size={18} />}
-                            Block Dates
-                        </button>
-                    </form>
-
-                    <form id="unblock-dates-form" onSubmit={onCreateOpenDate} className="rounded-xl border border-[#b8d7ea] bg-[#f3fbff] p-4">
-                        <div className="mb-3 flex items-center gap-2 text-[#245b7a]">
-                            <LockOpen size={18} />
-                            <h3 className="font-bold text-[#211b14]">Unblock Dates for Booking</h3>
-                        </div>
-                        <p className="mb-3 text-sm text-[#566978]">
-                            Use this for manual blocks or weekend-unavailable dates. Selected dates become bookable by clients.
-                        </p>
-
-                        {openError && (
-                            <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-                                {openError}
-                            </div>
-                        )}
-                        {openNotice && (
-                            <div className="mb-3 rounded-lg border border-[#b9d8ae] bg-[#eef7e9] px-3 py-2 text-sm font-semibold text-[#2f5f32]">
-                                {openNotice}
-                            </div>
-                        )}
-
-                        <div className="grid gap-3 sm:grid-cols-3">
-                            <label className="text-sm font-bold text-[#211b14]">
-                                Start Date
-                                <input
-                                    type="date"
-                                    value={openForm.startDate}
-                                    onChange={(event) => onOpenFormChange('startDate', event.target.value)}
-                                    className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
-                                />
-                            </label>
-                            <label className="text-sm font-bold text-[#211b14]">
-                                End Date
-                                <input
-                                    type="date"
-                                    min={openForm.startDate}
-                                    value={openForm.endDate}
-                                    onChange={(event) => onOpenFormChange('endDate', event.target.value)}
-                                    className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
-                                />
-                            </label>
-                            <label className="text-sm font-bold text-[#211b14]">
-                                Reason
-                                <input
-                                    type="text"
-                                    value={openForm.reason}
-                                    onChange={(event) => onOpenFormChange('reason', event.target.value)}
-                                    placeholder="Available for booking"
-                                    className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
-                                />
-                            </label>
-                        </div>
-
-                        {selectedFarmCottageOptions.length > 0 && (
-                            <div className="mt-3">
-                                <p className="mb-2 text-sm font-bold text-[#211b14]">
-                                    Cottages to unblock <span className="font-medium text-gray-500">(leave all unchecked to open all)</span>
-                                </p>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                    {selectedFarmCottageOptions.map((cottage) => (
-                                        <label key={cottage} className="flex items-center gap-2 rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-sm font-semibold text-[#211b14]">
-                                            <input
-                                                type="checkbox"
-                                                checked={openForm.cottages.includes(cottage)}
-                                                onChange={(event) => {
-                                                    const nextCottages = event.target.checked
-                                                        ? [...openForm.cottages, cottage]
-                                                        : openForm.cottages.filter((item) => item !== cottage);
-                                                    onOpenFormChange('cottages', nextCottages);
-                                                }}
-                                                className="h-4 w-4 accent-[#245b7a]"
-                                            />
-                                            {cottage}
-                                        </label>
-                                    ))}
+                            {blockError && (
+                                <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                                    {blockError}
                                 </div>
-                            </div>
-                        )}
+                            )}
 
-                        <button
-                            type="submit"
-                            disabled={openSaving}
-                            className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-[#245b7a] px-4 py-2 font-bold text-white transition hover:bg-[#1c4962] disabled:cursor-not-allowed disabled:opacity-70"
-                        >
-                            {openSaving ? <Loader size={18} className="animate-spin" /> : <Plus size={18} />}
-                            Unblock Dates
-                        </button>
-                    </form>
-                </div>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    Start Date
+                                    <input
+                                        type="date"
+                                        value={blockForm.startDate}
+                                        onChange={(event) => onBlockFormChange('startDate', event.target.value)}
+                                        className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
+                                    />
+                                </label>
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    End Date
+                                    <input
+                                        type="date"
+                                        min={blockForm.startDate}
+                                        value={blockForm.endDate}
+                                        onChange={(event) => onBlockFormChange('endDate', event.target.value)}
+                                        className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
+                                    />
+                                </label>
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    Reason
+                                    <input
+                                        type="text"
+                                        value={blockForm.reason}
+                                        onChange={(event) => onBlockFormChange('reason', event.target.value)}
+                                        placeholder="Maintenance"
+                                        className="mt-1 w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-base outline-none focus:border-primary"
+                                    />
+                                </label>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={blockSaving}
+                                className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-bold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-70"
+                            >
+                                {blockSaving ? <Loader size={18} className="animate-spin" /> : <Plus size={18} />}
+                                Block Dates
+                            </button>
+                        </form>
+
+                        <form id="unblock-dates-form" onSubmit={onCreateOpenDate} className="rounded-xl border border-[#b8d7ea] bg-[#f3fbff] p-4">
+                            <div className="mb-3 flex items-center gap-2 text-[#245b7a]">
+                                <LockOpen size={18} />
+                                <h3 className="font-bold text-[#211b14]">Unblock Dates for Booking</h3>
+                            </div>
+                            <p className="mb-3 text-sm text-[#566978]">
+                                Use this for manual blocks or weekend-unavailable dates. Selected dates become bookable by clients.
+                            </p>
+
+                            {openError && (
+                                <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                                    {openError}
+                                </div>
+                            )}
+                            {openNotice && (
+                                <div className="mb-3 rounded-lg border border-[#b9d8ae] bg-[#eef7e9] px-3 py-2 text-sm font-semibold text-[#2f5f32]">
+                                    {openNotice}
+                                </div>
+                            )}
+
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    Start Date
+                                    <input
+                                        type="date"
+                                        value={openForm.startDate}
+                                        onChange={(event) => onOpenFormChange('startDate', event.target.value)}
+                                        className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
+                                    />
+                                </label>
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    End Date
+                                    <input
+                                        type="date"
+                                        min={openForm.startDate}
+                                        value={openForm.endDate}
+                                        onChange={(event) => onOpenFormChange('endDate', event.target.value)}
+                                        className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
+                                    />
+                                </label>
+                                <label className="text-sm font-bold text-[#211b14]">
+                                    Reason
+                                    <input
+                                        type="text"
+                                        value={openForm.reason}
+                                        onChange={(event) => onOpenFormChange('reason', event.target.value)}
+                                        placeholder="Available for booking"
+                                        className="mt-1 w-full rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-base outline-none focus:border-[#245b7a]"
+                                    />
+                                </label>
+                            </div>
+
+                            {selectedFarmCottageOptions.length > 0 && (
+                                <div className="mt-3">
+                                    <p className="mb-2 text-sm font-bold text-[#211b14]">
+                                        Cottages to unblock <span className="font-medium text-gray-500">(leave all unchecked to open all)</span>
+                                    </p>
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {selectedFarmCottageOptions.map((cottage) => (
+                                            <label key={cottage} className="flex items-center gap-2 rounded-lg border border-[#b8d7ea] bg-white px-3 py-2 text-sm font-semibold text-[#211b14]">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={openForm.cottages.includes(cottage)}
+                                                    onChange={(event) => {
+                                                        const nextCottages = event.target.checked
+                                                            ? [...openForm.cottages, cottage]
+                                                            : openForm.cottages.filter((item) => item !== cottage);
+                                                        onOpenFormChange('cottages', nextCottages);
+                                                    }}
+                                                    className="h-4 w-4 accent-[#245b7a]"
+                                                />
+                                                {cottage}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={openSaving}
+                                className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-[#245b7a] px-4 py-2 font-bold text-white transition hover:bg-[#1c4962] disabled:cursor-not-allowed disabled:opacity-70"
+                            >
+                                {openSaving ? <Loader size={18} className="animate-spin" /> : <Plus size={18} />}
+                                Unblock Dates
+                            </button>
+                        </form>
+                    </div>
+                )}
 
                 <div className="mb-4 grid gap-4 lg:grid-cols-2">
                     <div className="rounded-xl border border-[#ead7b8] bg-[#fffaf1] p-4">
@@ -273,15 +276,17 @@ const AdminCalendarSection = ({
                                                 {block.reason || 'Blocked by admin'}
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => onDeleteBlockedDate(block._id)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#b8d7ea] bg-[#eef8ff] px-3 py-2 text-xs font-bold text-[#245b7a] transition hover:bg-[#dceffc]"
-                                            aria-label="Unblock this date range"
-                                        >
-                                            <LockOpen size={14} />
-                                            Unblock
-                                        </button>
+                                        {!readOnly && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onDeleteBlockedDate(block._id)}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#b8d7ea] bg-[#eef8ff] px-3 py-2 text-xs font-bold text-[#245b7a] transition hover:bg-[#dceffc]"
+                                                aria-label="Unblock this date range"
+                                            >
+                                                <LockOpen size={14} />
+                                                Unblock
+                                            </button>
+                                        )}
                                     </div>
                                 ))
                             )}
@@ -309,14 +314,16 @@ const AdminCalendarSection = ({
                                                 {openDate.reason || 'Unblocked by admin'}
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => onDeleteOpenDate(openDate._id)}
-                                            className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
-                                            aria-label="Remove unblock permission"
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
+                                        {!readOnly && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onDeleteOpenDate(openDate._id)}
+                                                className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
+                                                aria-label="Remove unblock permission"
+                                            >
+                                                <Trash2 size={16} />
+                                            </button>
+                                        )}
                                     </div>
                                 ))
                             )}
@@ -382,7 +389,7 @@ const AdminCalendarSection = ({
                                                 {openDate.cottages?.length ? openDate.cottages.join(', ') : 'Unblocked for booking'}
                                             </div>
                                         ))}
-                                        {!isMuted && status.type === 'blocked' && (
+                                        {!readOnly && !isMuted && status.type === 'blocked' && (
                                             <button
                                                 type="button"
                                                 onClick={() => onPrepareUnblockDate(dayKey)}

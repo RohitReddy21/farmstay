@@ -1,3 +1,4 @@
+import { canOpenAdmin } from '../utils/access';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -55,11 +56,11 @@ const Navbar = () => {
 
                         {user ? (
                             <>
-                                {user.role === 'admin' && (
+                                {canOpenAdmin(user) && (
                                     <>
                                         <Link to="/admin/dashboard" className="px-2 py-1 text-[#645747] transition hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:text-[#e7c678]">Dashboard</Link>
                                         <Link to="/admin" className="px-2 py-1 text-[#645747] transition hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:text-[#e7c678]">Admin</Link>
-                                        <Link to="/database" className="px-2 py-1 text-[#645747] transition hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:text-[#e7c678]">Database</Link>
+                                        {user.role === 'admin' && <Link to="/database" className="px-2 py-1 text-[#645747] transition hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:text-[#e7c678]">Database</Link>}
                                     </>
                                 )}
                                 <Link to="/profile" className="px-2 py-1 text-[#645747] transition hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:text-[#e7c678]">Profile</Link>
@@ -155,7 +156,7 @@ const Navbar = () => {
 
                             {user ? (
                                 <>
-                                    {user.role === 'admin' && (
+                                    {canOpenAdmin(user) && (
                                         <>
                                             <Link
                                                 to="/admin/dashboard"
@@ -171,13 +172,15 @@ const Navbar = () => {
                                             >
                                                 Admin Dashboard
                                             </Link>
-                                            <Link
-                                                to="/database"
-                                                onClick={() => setIsOpen(false)}
-                                                className="rounded-lg px-4 py-3 font-medium text-[#645747] transition-all hover:bg-[#f4ead8] hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:bg-[#232823] dark:hover:text-[#e7c678]"
-                                            >
-                                                Database
-                                            </Link>
+                                            {user.role === 'admin' && (
+                                                <Link
+                                                    to="/database"
+                                                    onClick={() => setIsOpen(false)}
+                                                    className="rounded-lg px-4 py-3 font-medium text-[#645747] transition-all hover:bg-[#f4ead8] hover:text-[#7a5527] dark:text-[#d5c9b7] dark:hover:bg-[#232823] dark:hover:text-[#e7c678]"
+                                                >
+                                                    Database
+                                                </Link>
+                                            )}
                                         </>
                                     )}
 

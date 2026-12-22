@@ -91,7 +91,7 @@ const renderCell = (field, record, isFirst) => {
 
 const inputClass = 'w-full rounded-lg border border-[#ead7b8] bg-white px-3 py-2 text-sm text-[#211b14]';
 
-const BusinessRecords = ({ type, records, onSave, onDelete }) => {
+const BusinessRecords = ({ type, records, onSave, onDelete, readOnly }) => {
     const { fields, singular, plural = `${singular}s` } = RECORD_TYPES[type];
     const columns = RECORD_TYPES[type].tableColumns || fields.filter((field) => field.column);
     const [query, setQuery] = useState('');
@@ -177,9 +177,11 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
                     placeholder={`Search ${plural}`}
                     className={`${inputClass} sm:max-w-xs`}
                 />
-                <button type="button" onClick={() => openForm()} className="rounded-lg bg-[#211b14] px-4 py-2 text-sm font-semibold text-white">
-                    Add {singular}
-                </button>
+                {!readOnly && (
+                    <button type="button" onClick={() => openForm()} className="rounded-lg bg-[#211b14] px-4 py-2 text-sm font-semibold text-white">
+                        Add {singular}
+                    </button>
+                )}
             </div>
 
             {form && (
@@ -211,7 +213,7 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
                     <thead className="sticky top-0 z-10 bg-[#f8efdf] text-xs uppercase tracking-wide text-[#7a5527]">
                         <tr>
                             {columns.map((field) => <th key={field.name} className={`whitespace-nowrap px-4 py-3 ${isRight(field) ? 'text-right' : ''}`}>{field.label}</th>)}
-                            <th className="px-4 py-3 text-right">Actions</th>
+                            {!readOnly && <th className="px-4 py-3 text-right">Actions</th>}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[#f1eee7] text-[#645747]">
@@ -222,20 +224,22 @@ const BusinessRecords = ({ type, records, onSave, onDelete }) => {
                                         {renderCell(field, record, index === 0)}
                                     </td>
                                 ))}
-                                <td className="whitespace-nowrap px-4 py-3 text-right">
-                                    <button type="button" onClick={() => openForm(record)} aria-label="Edit" title="Edit" className="mr-1 rounded-lg p-2 text-[#8a642d] hover:bg-[#f8efdf]">
-                                        <Pencil size={16} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => window.confirm(`Permanently delete this ${singular}?`) && onDelete(record._id)}
-                                        aria-label="Delete"
-                                        title="Delete"
-                                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                                    >
-                                        <Trash2 size={16} />
-                                    </button>
-                                </td>
+                                {!readOnly && (
+                                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                                        <button type="button" onClick={() => openForm(record)} aria-label="Edit" title="Edit" className="mr-1 rounded-lg p-2 text-[#8a642d] hover:bg-[#f8efdf]">
+                                            <Pencil size={16} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => window.confirm(`Permanently delete this ${singular}?`) && onDelete(record._id)}
+                                            aria-label="Delete"
+                                            title="Delete"
+                                            className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
+                                    </td>
+                                )}
                             </tr>
                         ))}
                         {!filtered.length && (

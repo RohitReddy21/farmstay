@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_URL from '../config';
 import { useAuth } from '../context/AuthContext';
+import { canOpenAdmin, useReadOnly } from '../utils/access';
 import BusinessOverview from '../components/admin/BusinessOverview';
 import BusinessRecords from '../components/admin/BusinessRecords';
 import { RECORD_TYPES } from '../components/admin/businessConfig';
@@ -15,6 +16,7 @@ const IMPORT_BATCH = 40;
 
 const AdminBusiness = () => {
     const { user } = useAuth();
+    const readOnly = useReadOnly();
     const navigate = useNavigate();
     const [data, setData] = useState({ orders: [], stays: [], leads: [] });
     const [tab, setTab] = useState('overview');
@@ -44,7 +46,7 @@ const AdminBusiness = () => {
             navigate('/login');
             return;
         }
-        if (user.role !== 'admin') {
+        if (!canOpenAdmin(user)) {
             navigate('/');
             return;
         }
@@ -107,10 +109,12 @@ const AdminBusiness = () => {
                     <Link to="/admin" className="text-sm font-semibold text-[#8a642d]">← Admin Dashboard</Link>
                     <h1 className="text-3xl font-bold text-[#211b14]">Business Dashboard</h1>
                 </div>
-                <label className="cursor-pointer rounded-lg border border-[#ead7b8] bg-white px-4 py-2 text-sm font-semibold text-[#645747]">
-                    {importing ? 'Importing…' : 'Import records'}
-                    <input type="file" accept="application/json,.json" className="hidden" onChange={importFile} disabled={importing} />
-                </label>
+                {!readOnly && (
+                    <label className="cursor-pointer rounded-lg border border-[#ead7b8] bg-white px-4 py-2 text-sm font-semibold text-[#645747]">
+                        {importing ? 'Importing…' : 'Import records'}
+                        <input type="file" accept="application/json,.json" className="hidden" onChange={importFile} disabled={importing} />
+                    </label>
+                )}
             </div>
 
             {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
@@ -133,6 +137,7 @@ const AdminBusiness = () => {
             {!loading && tab === 'overview' && <BusinessOverview {...data} />}
             {!loading && tab !== 'overview' && (
                 <BusinessRecords
+                    readOnly={readOnly}
                     key={tab}
                     type={tab}
                     records={data[tab]}

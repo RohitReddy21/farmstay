@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const router = express.Router();
 const User = require('../models/User');
@@ -770,6 +771,33 @@ router.get('/users', verifyAdmin, async (req, res) => {
         const users = await User.find({}).select('-password');
         res.json(users);
     } catch (error) {
+        res.status(500).json({ message: 'Server Error' });
+    }
+});
+
+// @route   POST /api/admin/users
+// @desc    Give an email a role, creating the account if it does not exist yet
+router.post('/users', verifyAdmin, async (req, res) => {
+    try {
+        const email = String(req.body?.email || '').trim().toLowerCase();
+        const role = String(req.body?.role || '');
+
+        if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ message: 'Enter a valid email address.' });
+        if (!['viewer', 'admin', 'user'].includes(role)) return res.status(400).json({ message: 'Unknown role.' });
+        if (email === req.user.email) return res.status(400).json({ message: 'You cannot change your own role.' });
+
+        const user = await User.findOne({ email }) || new User({
+            name: email.split('@')[0],
+            email,
+            password: crypto.randomBytes(16).toString('hex'),
+            isEmailVerified: true
+        });
+        user.role = role;
+        await user.save();
+
+        res.json({ _id: user._id, name: user.name, email: user.email, role: user.role });
+    } catch (error) {
+        console.error('Error adding user role:', error.message);
         res.status(500).json({ message: 'Server Error' });
     }
 });

@@ -45,7 +45,8 @@ const optionalAuth = async (req, res, next) => {
     }
 };
 
-// Verify Admin Role
+// Verify Admin Role. Viewers may read admin data but never change it, and the raw
+// database viewer stays admin only.
 const verifyAdmin = async (req, res, next) => {
     try {
         const token = req.headers.authorization?.split(' ')[1];
@@ -58,7 +59,11 @@ const verifyAdmin = async (req, res, next) => {
 
         const user = await User.findById(decoded._id);
 
-        if (!user || user.role !== 'admin') {
+        const viewerRead = user?.role === 'viewer'
+            && ['GET', 'HEAD'].includes(req.method)
+            && req.baseUrl !== '/api/db';
+
+        if (!user || (user.role !== 'admin' && !viewerRead)) {
             return res.status(403).json({ message: 'Access denied. Admin only.' });
         }
 

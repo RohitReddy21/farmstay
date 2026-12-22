@@ -13,7 +13,8 @@ const AdminBookingsSection = ({
     onDeleteBooking,
     formatDate,
     getGuests,
-    getBookingNetTotal
+    getBookingNetTotal,
+    readOnly
 }) => (
     <section className="order-3 rounded-xl border border-[#ead7b8] bg-white p-6 shadow-md">
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -69,6 +70,7 @@ const AdminBookingsSection = ({
                                 <td className="px-4 py-3">
                                     <button
                                         type="button"
+                                        hidden={readOnly}
                                         onClick={() => onDeleteBlockedDate(block._id)}
                                         className="rounded-lg bg-[#245b7a] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1c4962]"
                                     >
@@ -159,6 +161,8 @@ const AdminBookingsSection = ({
                                         <Link to="/admin/business" className="text-xs font-semibold text-[#8a642d] hover:underline">
                                             Manage in Business Dashboard
                                         </Link>
+                                    ) : readOnly ? (
+                                        <span className="text-xs text-gray-500">View only</span>
                                     ) : (
                                     <div className="flex min-w-[150px] flex-col gap-2">
                                         {booking.status !== 'Confirmed' && booking.status !== 'Completed' && (
