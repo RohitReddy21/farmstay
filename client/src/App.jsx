@@ -27,7 +27,6 @@ const Profile = lazy(() => import('./pages/Profile'));
 const MyBookings = lazy(() => import('./pages/MyBookings'));
 const BookingDetails = lazy(() => import('./pages/BookingDetails'));
 const Favorites = lazy(() => import('./pages/Favorites'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const Cart = lazy(() => import('./pages/Cart'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const Blogs = lazy(() => import('./pages/Blogs'));
@@ -61,7 +60,7 @@ const AnimatedRoutes = () => {
                 <Route path="/favorites" element={<PageTransition><Favorites /></PageTransition>} />
                 <Route path="/cart" element={<PageTransition><Cart /></PageTransition>} />
                 <Route path="/checkout" element={<PageTransition><Checkout /></PageTransition>} />
-                <Route path="/admin/dashboard" element={<PageTransition><AdminDashboard /></PageTransition>} />
+                <Route path="/admin/dashboard" element={<Navigate to="/admin" replace />} />
             </Routes>
         </AnimatePresence>
     );

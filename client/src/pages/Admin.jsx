@@ -8,6 +8,7 @@ import ViewerOverview from '../components/admin/ViewerOverview';
 import RegisteredUsersSection from '../components/admin/RegisteredUsersSection';
 import AdminBookingsSection from '../components/admin/AdminBookingsSection';
 import PrivateCouponsSection from '../components/admin/PrivateCouponsSection';
+import AdminFarmManager from '../components/AdminFarmManager';
 import AdminCalendarSection from '../components/admin/AdminCalendarSection';
 
 const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-IN') : '-';
@@ -660,6 +661,7 @@ const Admin = () => {
     const tabs = [
         { key: 'calendar', label: 'Calendar' },
         { key: 'bookings', label: pendingCount ? `Bookings (${pendingCount} pending)` : 'Bookings' },
+        { key: 'properties', label: 'Properties' },
         { key: 'coupons', label: 'Coupons' },
         { key: 'users', label: 'Users' }
     ];
@@ -668,14 +670,9 @@ const Admin = () => {
         <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
             <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
                 <h1 className="text-2xl font-bold text-[#211b14] sm:text-3xl">Admin Dashboard</h1>
-                <div className="grid grid-cols-2 gap-2 md:flex">
-                    <Link to="/admin/business" className="rounded-lg bg-[#211b14] px-4 py-2 text-center text-sm font-semibold text-white">
-                        Business Dashboard
-                    </Link>
-                    <Link to="/admin/dashboard" className="rounded-lg border border-[#ead7b8] bg-white px-4 py-2 text-center text-sm font-semibold text-[#645747]">
-                        Properties
-                    </Link>
-                </div>
+                <Link to="/admin/business" className="rounded-lg bg-[#211b14] px-4 py-2 text-center text-sm font-semibold text-white">
+                    Business Dashboard
+                </Link>
             </div>
 
             {loadError && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</p>}
@@ -686,7 +683,11 @@ const Admin = () => {
                         key={item.key}
                         type="button"
                         aria-pressed={tab === item.key}
-                        onClick={() => setTab(item.key)}
+                        onClick={() => {
+                            // Pick up farms added or edited under Properties.
+                            if (tab === 'properties' && item.key !== 'properties') fetchData();
+                            setTab(item.key);
+                        }}
                         className={`rounded-full border px-4 py-2 text-sm font-semibold ${tab === item.key ? 'border-[#211b14] bg-[#211b14] text-white' : 'border-[#ead7b8] bg-white text-[#645747]'}`}
                     >
                         {item.label}
@@ -714,6 +715,8 @@ const Admin = () => {
                     getBookingNetTotal={getBookingNetTotal}
                 />
             )}
+
+            {tab === 'properties' && <AdminFarmManager />}
 
             {tab === 'coupons' && (
                 <PrivateCouponsSection
