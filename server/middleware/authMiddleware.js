@@ -45,8 +45,14 @@ const optionalAuth = async (req, res, next) => {
     }
 };
 
-// Verify Admin Role. Viewers may read admin data but never change it, and the raw
-// database viewer stays admin only.
+// The only data a Viewer can read: what the revenue and leads overview needs.
+const VIEWER_PATHS = [
+    '/api/admin/business/orders',
+    '/api/admin/business/stays',
+    '/api/admin/business/leads'
+];
+
+// Verify Admin Role. Viewers may read the data above but never change anything.
 const verifyAdmin = async (req, res, next) => {
     try {
         const token = req.headers.authorization?.split(' ')[1];
@@ -61,7 +67,7 @@ const verifyAdmin = async (req, res, next) => {
 
         const viewerRead = user?.role === 'viewer'
             && ['GET', 'HEAD'].includes(req.method)
-            && req.baseUrl !== '/api/db';
+            && VIEWER_PATHS.includes(`${req.baseUrl}${req.path}`.replace(/\/$/, ''));
 
         if (!user || (user.role !== 'admin' && !viewerRead)) {
             return res.status(403).json({ message: 'Access denied. Admin only.' });

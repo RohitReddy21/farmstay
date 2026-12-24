@@ -107,7 +107,7 @@ const Bars = ({ rows, max }) => {
     );
 };
 
-const BusinessOverview = ({ orders, stays, leads }) => {
+const BusinessOverview = ({ orders, stays, leads, viewer }) => {
     const soldOrders = orders.filter((order) => order.status !== 'RTO');
     const upcoming = stays
         .filter((stay) => stay.stayStart >= todayKey())
@@ -120,7 +120,7 @@ const BusinessOverview = ({ orders, stays, leads }) => {
         { label: 'Ghee revenue', value: formatMoney(sum(soldOrders)), hint: `${soldOrders.length} orders (RTO excluded)`, Icon: Milk, tone: 'bg-[#fff6dd] text-[#211b14]' },
         { label: 'Farmstay revenue', value: formatMoney(sum(stays)), hint: `${stays.length} stays · ${upcoming.length} upcoming`, Icon: CalendarCheck, tone: 'bg-[#e8f3e4] text-[#211b14]' },
         { label: 'Lead booking rate', value: percent(booked, totalLeads), hint: `${booked} booked of ${totalLeads} ad leads`, Icon: Users, tone: 'bg-[#eef5fd] text-[#211b14]' }
-    ];
+    ].slice(0, viewer ? 3 : 4);
 
     const sales = [
         ...stays.map((stay) => ({ ...stay, name: stay.guest, date: stay.stayStart, kind: 'Farmstay' })),
@@ -145,7 +145,7 @@ const BusinessOverview = ({ orders, stays, leads }) => {
 
     return (
         <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`grid gap-4 ${viewer ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
                 {cards.map(({ label, value, hint, Icon, tone }) => (
                     <div key={label} className={`rounded-2xl border border-[#ead7b8] p-5 shadow-sm ${tone}`}>
                         <div className="flex items-center justify-between text-sm opacity-80">
@@ -158,54 +158,60 @@ const BusinessOverview = ({ orders, stays, leads }) => {
                 ))}
             </div>
 
-            <Panel title="Upcoming stays" subtitle="These dates are blocked on the calendar">
-                {!upcoming.length && <p className="text-sm text-[#7b6a58]">No upcoming stays.</p>}
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {upcoming.map((stay) => {
-                        const start = new Date(`${stay.stayStart}T00:00:00`);
-                        return (
-                            <li key={stay._id} className="flex gap-3 rounded-xl border border-[#d5e7cf] bg-[#f4faf1] p-3">
-                                <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-[#2f6b3a] text-white">
-                                    <span className="text-lg font-bold leading-none">{start.getDate()}</span>
-                                    <span className="text-[11px] uppercase">{start.toLocaleDateString('en-IN', { month: 'short' })}</span>
-                                </div>
-                                <div className="min-w-0 text-sm">
-                                    <p className="truncate font-bold text-[#211b14]">{stay.guest}</p>
-                                    <p className="truncate text-[#645747]">{stay.units?.join(', ') || '-'}</p>
-                                    <p className="text-xs text-[#7b6a58]">Until {formatDay(stay.stayEnd)} · {formatMoney(stay.price)}</p>
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
-            </Panel>
-
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Where customers come from" subtitle="Farmstay stays and ghee orders">
-                    <Bars rows={originRows} />
-                </Panel>
-                <Panel title="Converted customers" subtitle="From ads, references and repeat visits">
-                    {!converted.length && <p className="text-sm text-[#7b6a58]">Set "Came from" on a stay or order to list it here.</p>}
-                    <ul className="max-h-80 divide-y divide-[#f1eee7] overflow-auto text-sm">
-                        {converted.map((sale) => (
-                            <li key={sale._id} className="flex items-center justify-between gap-3 py-2">
-                                <div className="min-w-0">
-                                    <p className="truncate font-semibold text-[#211b14]">{sale.name}</p>
-                                    <p className="text-xs text-[#9a8b78]">{sale.kind} · {formatDay(sale.date)}</p>
-                                </div>
-                                <div className="shrink-0 text-right">
-                                    <p className="font-semibold text-[#211b14]">{formatMoney(sale.price)}</p>
-                                    <p className="text-xs text-[#7b6a58]">{sale.origin}</p>
-                                </div>
-                            </li>
-                        ))}
+            {!viewer && (
+                <Panel title="Upcoming stays" subtitle="These dates are blocked on the calendar">
+                    {!upcoming.length && <p className="text-sm text-[#7b6a58]">No upcoming stays.</p>}
+                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {upcoming.map((stay) => {
+                            const start = new Date(`${stay.stayStart}T00:00:00`);
+                            return (
+                                <li key={stay._id} className="flex gap-3 rounded-xl border border-[#d5e7cf] bg-[#f4faf1] p-3">
+                                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-lg bg-[#2f6b3a] text-white">
+                                        <span className="text-lg font-bold leading-none">{start.getDate()}</span>
+                                        <span className="text-[11px] uppercase">{start.toLocaleDateString('en-IN', { month: 'short' })}</span>
+                                    </div>
+                                    <div className="min-w-0 text-sm">
+                                        <p className="truncate font-bold text-[#211b14]">{stay.guest}</p>
+                                        <p className="truncate text-[#645747]">{stay.units?.join(', ') || '-'}</p>
+                                        <p className="text-xs text-[#7b6a58]">Until {formatDay(stay.stayEnd)} · {formatMoney(stay.price)}</p>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </Panel>
+            )}
+
+            <div className="grid gap-4 lg:grid-cols-2">
+                {!viewer && (
+                    <Panel title="Where customers come from" subtitle="Farmstay stays and ghee orders">
+                        <Bars rows={originRows} />
+                    </Panel>
+                )}
+                {!viewer && (
+                    <Panel title="Converted customers" subtitle="From ads, references and repeat visits">
+                        {!converted.length && <p className="text-sm text-[#7b6a58]">Set "Came from" on a stay or order to list it here.</p>}
+                        <ul className="max-h-80 divide-y divide-[#f1eee7] overflow-auto text-sm">
+                            {converted.map((sale) => (
+                                <li key={sale._id} className="flex items-center justify-between gap-3 py-2">
+                                    <div className="min-w-0">
+                                        <p className="truncate font-semibold text-[#211b14]">{sale.name}</p>
+                                        <p className="text-xs text-[#9a8b78]">{sale.kind} · {formatDay(sale.date)}</p>
+                                    </div>
+                                    <div className="shrink-0 text-right">
+                                        <p className="font-semibold text-[#211b14]">{formatMoney(sale.price)}</p>
+                                        <p className="text-xs text-[#7b6a58]">{sale.origin}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                )}
                 <Panel title="Ghee revenue by channel"><Donut rows={revenueBy(soldOrders, 'channel')} /></Panel>
                 <Panel title="Farmstay revenue by source"><Donut rows={revenueBy(stays, 'source')} /></Panel>
                 <Panel title="Ghee revenue by month"><Columns rows={byMonth(soldOrders, 'orderDate')} /></Panel>
                 <Panel title="Farmstay revenue by check-in month"><Columns rows={byMonth(stays, 'stayStart')} /></Panel>
-                <Panel title="Lead conversion" className="lg:col-span-2">
+                <Panel title={viewer ? 'Leads' : 'Lead conversion'} className="lg:col-span-2">
                     <Bars rows={[{ name: 'Converted', value: conversion.converted, text: `${percent(conversion.converted, conversion.total)} (${conversion.converted})` }]} max={conversion.total} />
                     <div className="mt-4">
                         <Bars rows={[{ name: 'Not converted', value: conversion.notConverted, text: `${percent(conversion.notConverted, conversion.total)} (${conversion.notConverted})` }]} max={conversion.total} />
@@ -220,7 +226,7 @@ const BusinessOverview = ({ orders, stays, leads }) => {
                         </div>
                     )}
                 </Panel>
-                <Panel title="Conversion by ad platform" className="lg:col-span-2"><Bars rows={platformRows} /></Panel>
+                {!viewer && <Panel title="Conversion by ad platform" className="lg:col-span-2"><Bars rows={platformRows} /></Panel>}
             </div>
         </div>
     );

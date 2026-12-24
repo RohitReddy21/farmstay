@@ -31,7 +31,7 @@ const seedAll = async () => {
                 amenities: ["King Bed", "Common Bathroom", "Earthy Living", "Farm Experience", "Organic Breakfast"],
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Traditional Mud Cottage - 2",
@@ -49,7 +49,7 @@ const seedAll = async () => {
                 amenities: ["King Bed", "Common Bathroom", "Rustic Charm", "Nature Connection", "Farm Tour"],
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Luxury Limestone Villa - 1",
@@ -66,7 +66,7 @@ const seedAll = async () => {
                 amenities: ["3 Beds", "AC", "BBQ Grill", "Pool","Bar & Dining Area", "Pit Fire"],
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Luxury Limestone Villa - 2",
@@ -84,7 +84,7 @@ const seedAll = async () => {
                 amenities: ["3 Beds", "2 Bathrooms", "Duplex Structure", "Garden View", "WiFi", "Modern Fittings"],
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Vineyard Farm Stay",

@@ -809,6 +809,17 @@ router.get('/bookings', verifyAdmin, async (req, res) => {
         const bookings = await Booking.find({})
             .populate('user', 'name email')
             .populate('property', 'title location availability capacity');
+        if (req.user.role === 'viewer') {
+            return res.json(bookings.map((booking) => ({
+                _id: booking._id,
+                property: booking.property,
+                startDate: booking.startDate,
+                endDate: booking.endDate,
+                status: booking.status,
+                variation: booking.variation,
+                guestDetails: { name: booking.guestDetails?.name || booking.user?.name }
+            })));
+        }
         res.json(bookings);
     } catch (error) {
         res.status(500).json({ message: 'Server Error' });

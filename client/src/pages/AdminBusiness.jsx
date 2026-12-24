@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_URL from '../config';
 import { useAuth } from '../context/AuthContext';
-import { canOpenAdmin, useReadOnly } from '../utils/access';
+import { useReadOnly } from '../utils/access';
 import BusinessOverview from '../components/admin/BusinessOverview';
 import BusinessRecords from '../components/admin/BusinessRecords';
 import { RECORD_TYPES } from '../components/admin/businessConfig';
@@ -29,25 +29,26 @@ const AdminBusiness = () => {
 
     const load = useCallback(async () => {
         try {
+            const types = readOnly ? ['orders', 'stays'] : ['orders', 'stays', 'leads'];
             const [orders, stays, leads] = await Promise.all(
-                ['orders', 'stays', 'leads'].map((type) => axios.get(`${API_URL}/api/admin/business/${type}`, authConfig()))
+                types.map((type) => axios.get(`${API_URL}/api/admin/business/${type}`, authConfig()))
             );
-            setData({ orders: orders.data, stays: stays.data, leads: leads.data });
+            setData({ orders: orders.data, stays: stays.data, leads: leads?.data || [] });
             setError('');
         } catch (err) {
             setError(err.response?.data?.message || 'Could not load business data.');
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [readOnly]);
 
     useEffect(() => {
         if (!user) {
             navigate('/login');
             return;
         }
-        if (!canOpenAdmin(user)) {
-            navigate('/');
+        if (user.role !== 'admin') {
+            navigate(user.role === 'viewer' ? '/admin' : '/');
             return;
         }
         load();
@@ -106,8 +107,8 @@ const AdminBusiness = () => {
         <div className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 sm:py-8">
             <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
                 <div>
-                    <Link to="/admin" className="text-sm font-semibold text-[#8a642d]">← Admin Dashboard</Link>
-                    <h1 className="text-3xl font-bold text-[#211b14]">Business Dashboard</h1>
+                    <Link to="/admin" className="text-sm font-semibold text-[#8a642d]">← {readOnly ? 'Calendar' : 'Admin Dashboard'}</Link>
+                    <h1 className="text-3xl font-bold text-[#211b14]">{readOnly ? 'Revenue Dashboard' : 'Business Dashboard'}</h1>
                 </div>
                 {!readOnly && (
                     <label className="cursor-pointer rounded-lg border border-[#ead7b8] bg-white px-4 py-2 text-sm font-semibold text-[#645747]">
@@ -120,7 +121,7 @@ const AdminBusiness = () => {
             {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             {notice && <p className="mb-4 rounded-lg bg-[#eef7e9] px-4 py-3 text-sm text-[#2f5f32]">{notice}</p>}
 
-            <div className="mb-6 flex flex-wrap gap-2">
+            <div className={readOnly ? 'hidden' : 'mb-6 flex flex-wrap gap-2'}>
                 {tabs.map((item) => (
                     <button
                         key={item.key}

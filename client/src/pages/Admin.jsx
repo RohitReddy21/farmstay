@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import API_URL from '../config';
 import { canOpenAdmin, useReadOnly } from '../utils/access';
+import ViewerOverview from '../components/admin/ViewerOverview';
 import RegisteredUsersSection from '../components/admin/RegisteredUsersSection';
 import AdminBookingsSection from '../components/admin/AdminBookingsSection';
 import PrivateCouponsSection from '../components/admin/PrivateCouponsSection';
@@ -175,7 +176,7 @@ const Admin = () => {
             navigate('/');
             return;
         }
-        fetchData();
+        if (!readOnly) fetchData();
     }, [user]);
 
     const authConfig = () => ({
@@ -189,12 +190,14 @@ const Admin = () => {
 
     const fetchData = async () => {
         try {
-            const usersRes = await axios.get(`${API_URL}/api/admin/users`, authConfig());
-            setUsers(usersRes.data);
+            if (!readOnly) {
+                const usersRes = await axios.get(`${API_URL}/api/admin/users`, authConfig());
+                setUsers(usersRes.data);
+            }
 
             const farmsRes = await axios.get(`${API_URL}/api/admin/farms`, authConfig());
             setFarms(farmsRes.data);
-            setSelectedFarmId((current) => current || farmsRes.data?.[0]?._id || '');
+            setSelectedFarmId((current) => current || (readOnly ? 'all' : farmsRes.data?.[0]?._id || ''));
 
             const bookingsRes = await axios.get(`${API_URL}/api/admin/bookings`, authConfig());
             setBookings(bookingsRes.data);
@@ -211,8 +214,10 @@ const Admin = () => {
             const staysRes = await axios.get(`${API_URL}/api/admin/business/stays`, authConfig());
             setStays(staysRes.data);
 
-            const couponsRes = await axios.get(`${API_URL}/api/admin/coupons`, authConfig());
-            setCoupons(couponsRes.data);
+            if (!readOnly) {
+                const couponsRes = await axios.get(`${API_URL}/api/admin/coupons`, authConfig());
+                setCoupons(couponsRes.data);
+            }
         } catch (error) {
             console.error(error);
         }
@@ -429,6 +434,7 @@ const Admin = () => {
             status: 'Confirmed',
             startDate: `${block.startDate}T00:00:00`,
             endDate: lastNight,
+            checkOut: `${block.endDate}T00:00:00`,
             guestDetails: { name: block.guest },
             source: [block.source, block.origin].filter((value, index) => value && value !== 'Not recorded' && (index === 0 || value !== block.source)).join(' · '),
             variation: { cottages: block.cottages }
@@ -610,6 +616,16 @@ const Admin = () => {
         }
     };
 
+    // Viewers get revenue and the leads overview, nothing else.
+    if (readOnly) {
+        return (
+            <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
+                <h1 className="mb-4 text-2xl font-bold text-[#211b14] sm:mb-6 sm:text-3xl">Dashboard</h1>
+                <ViewerOverview />
+            </div>
+        );
+    }
+
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
             <div className="order-1 mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -620,16 +636,12 @@ const Admin = () => {
                 >
                     Business Dashboard
                 </Link>
-                {readOnly ? (
-                    <span className="rounded-full border border-[#ead7b8] bg-[#fffaf1] px-3 py-1 text-xs font-bold uppercase text-[#7a5527]">View only</span>
-                ) : (
-                    <button
-                        onClick={handleResetContent}
-                        className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
-                    >
-                        Reset Website Content
-                    </button>
-                )}
+                <button
+                    onClick={handleResetContent}
+                    className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
+                >
+                    Reset Website Content
+                </button>
             </div>
 
             <BlogManager />

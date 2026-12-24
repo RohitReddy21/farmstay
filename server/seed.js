@@ -156,7 +156,7 @@ const seedData = async () => {
                 amenities: ["Traditional Mud Cottage", "Earthy Living", "Farm Experience", "Wifi", "AC"],
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday",
+                availability: "All Days",
                 variations: [
                     {
                         type: "Whole Mud Cottage",
@@ -205,14 +205,14 @@ const seedData = async () => {
                 ...limestoneVillaContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Luxury Limestone Villa - 2",
                 ...limestoneVillaContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             /*
             // Standalone mud cottage farm records are paused for now.
@@ -222,28 +222,28 @@ const seedData = async () => {
                 ...mudCottage1SharedContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Traditional Mud Cottage - 2",
                 ...mudCottage1SharedContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Traditional Mud Cottage - 3 (Couple)",
                 ...mudCottage2CoupleContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             },
             {
                 title: "Traditional Mud Cottage - 4 (Couple)",
                 ...mudCottage2CoupleContent,
                 category: "Farm",
                 subCategory: "Brown Cows Dairy",
-                availability: "Monday to Friday"
+                availability: "All Days"
             }
             */
         ];

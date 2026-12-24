@@ -49,6 +49,10 @@ router.get('/calendar/blocks', async (req, res) => {
 router.get('/:type', handle(async (req, res, { model, sort }) => {
     const records = await model.find({}).sort(sort).lean();
     if (req.params.type === 'leads') return res.json(records);
+    // Viewers need names, dates and amounts, not contact details.
+    if (req.user.role === 'viewer') {
+        records.forEach((record) => ['phone', 'email', 'city', 'extras'].forEach((key) => delete record[key]));
+    }
 
     const history = await loadHistory();
     res.json(records.map((record) => ({ ...record, origin: originOf(record, history) })));
