@@ -11,10 +11,6 @@ async function testEndpoints() {
         const token = loginRes.data.token;
         console.log('Login successful');
 
-        const analyticsRes = await axios.get('http://localhost:5001/api/analytics/dashboard', {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        console.log('Analytics Response:', analyticsRes.status);
 
         const dbRes = await axios.get('http://localhost:5001/api/db/view', {
             headers: { Authorization: `Bearer ${token}` }

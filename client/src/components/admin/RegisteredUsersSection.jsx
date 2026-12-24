@@ -46,7 +46,7 @@ const AddUserForm = ({ onAddUser }) => {
     );
 };
 
-const RegisteredUsersSection = ({ users, onRoleUpdate, onDeleteUser, onAddUser, readOnly }) => (
+const RegisteredUsersSection = ({ users, onRoleUpdate, onDeleteUser, onAddUser, readOnly, currentEmail }) => (
     <section className="order-2 mb-8 rounded-xl bg-white p-6 shadow-md">
         <h2 className="mb-4 text-xl font-bold text-gray-800">Registered Users ({users.length})</h2>
         {!readOnly && <AddUserForm onAddUser={onAddUser} />}
@@ -75,25 +75,17 @@ const RegisteredUsersSection = ({ users, onRoleUpdate, onDeleteUser, onAddUser, 
                                 </span>
                             </td>
                             <td className="py-3">
-                                {!readOnly && user.email !== 'admin@farmstay.com' && (
+                                {!readOnly && user.email !== 'admin@farmstay.com' && user.email !== currentEmail && (
                                     <div className="flex flex-wrap items-center gap-2">
                                         <select
                                             className="rounded border p-1 text-sm"
                                             defaultValue={user.role}
-                                            onChange={(event) => {
-                                                if (event.target.value === 'custom') {
-                                                    const newRole = window.prompt('Enter new role name:');
-                                                    if (newRole) onRoleUpdate(user._id, newRole.toLowerCase());
-                                                } else {
-                                                    onRoleUpdate(user._id, event.target.value);
-                                                }
-                                            }}
+                                            onChange={(event) => onRoleUpdate(user._id, event.target.value)}
                                         >
                                             <option value="user">User</option>
                                             <option value="admin">Admin</option>
                                             <option value="viewer">Viewer</option>
                                             {!['user', 'admin', 'viewer'].includes(user.role) && <option value={user.role}>{user.role}</option>}
-                                            <option value="custom">+ Add New Role</option>
                                         </select>
                                         <button
                                             type="button"
@@ -104,6 +96,7 @@ const RegisteredUsersSection = ({ users, onRoleUpdate, onDeleteUser, onAddUser, 
                                         </button>
                                     </div>
                                 )}
+                                {user.email === currentEmail && <span className="text-xs text-gray-500">Your account</span>}
                             </td>
                         </tr>
                     ))}

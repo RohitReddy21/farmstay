@@ -875,6 +875,8 @@ router.put('/bookings/:id/status', verifyAdmin, async (req, res) => {
 router.put('/users/:id/role', verifyAdmin, async (req, res) => {
     try {
         const { role } = req.body;
+        if (!['viewer', 'admin', 'user'].includes(role)) return res.status(400).json({ message: 'Unknown role.' });
+        if (req.params.id === String(req.user._id || req.user.id)) return res.status(400).json({ message: 'You cannot change your own role.' });
 
         const user = await User.findByIdAndUpdate(
             req.params.id,
@@ -896,6 +898,7 @@ router.put('/users/:id/role', verifyAdmin, async (req, res) => {
 // @desc    Delete a user
 router.delete('/users/:id', verifyAdmin, async (req, res) => {
     try {
+        if (req.params.id === String(req.user._id || req.user.id)) return res.status(400).json({ message: 'You cannot delete your own account.' });
         const user = await mongoose.model('User').findByIdAndDelete(req.params.id);
         if (!user) {
             return res.status(404).json({ message: 'User not found' });

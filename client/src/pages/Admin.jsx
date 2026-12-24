@@ -9,7 +9,6 @@ import RegisteredUsersSection from '../components/admin/RegisteredUsersSection';
 import AdminBookingsSection from '../components/admin/AdminBookingsSection';
 import PrivateCouponsSection from '../components/admin/PrivateCouponsSection';
 import AdminCalendarSection from '../components/admin/AdminCalendarSection';
-import BlogManager from '../components/admin/BlogManager';
 
 const formatDate = (date) => date ? new Date(date).toLocaleDateString('en-IN') : '-';
 const formatDateKey = (date) => {
@@ -163,6 +162,8 @@ const Admin = () => {
     const [openError, setOpenError] = useState('');
     const [openNotice, setOpenNotice] = useState('');
     const [bookingFilter, setBookingFilter] = useState('all');
+    const [tab, setTab] = useState('calendar');
+    const [loadError, setLoadError] = useState('');
     const { user } = useAuth();
     const readOnly = useReadOnly();
     const navigate = useNavigate();
@@ -218,8 +219,10 @@ const Admin = () => {
                 const couponsRes = await axios.get(`${API_URL}/api/admin/coupons`, authConfig());
                 setCoupons(couponsRes.data);
             }
+            setLoadError('');
         } catch (error) {
             console.error(error);
+            setLoadError(error.response?.data?.message || 'Could not load everything. Refresh the page to try again.');
         }
     };
 
@@ -287,18 +290,6 @@ const Admin = () => {
             } catch (error) {
                 console.error('Error deleting booking:', error);
                 alert(error.response?.data?.message || 'Failed to delete booking');
-            }
-        }
-    };
-
-    const handleResetContent = async () => {
-        if (window.confirm('Are you sure? This will reset all farms to the default content.')) {
-            try {
-                await axios.post(`${API_URL}/api/admin/seed`, {}, authConfig());
-                alert('Content updated successfully! Please refresh the page.');
-            } catch (error) {
-                console.error('Error resetting content:', error);
-                alert('Failed to reset content');
             }
         }
     };
@@ -665,66 +656,91 @@ const Admin = () => {
         );
     }
 
+    const pendingCount = tableBookings.filter((booking) => booking.status === 'Pending').length;
+    const tabs = [
+        { key: 'calendar', label: 'Calendar' },
+        { key: 'bookings', label: pendingCount ? `Bookings (${pendingCount} pending)` : 'Bookings' },
+        { key: 'coupons', label: 'Coupons' },
+        { key: 'users', label: 'Users' }
+    ];
+
     return (
         <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
-            <div className="order-1 mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                <h1 className="text-3xl font-bold text-[#211b14]">Admin Dashboard</h1>
-                <Link
-                    to="/admin/business"
-                    className="rounded-lg bg-[#211b14] px-4 py-2 text-center font-semibold text-white md:ml-auto"
-                >
-                    Business Dashboard
-                </Link>
-                <button
-                    onClick={handleResetContent}
-                    className="rounded-lg bg-red-500 px-4 py-2 text-white transition hover:bg-red-600"
-                >
-                    Reset Website Content
-                </button>
+            <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
+                <h1 className="text-2xl font-bold text-[#211b14] sm:text-3xl">Admin Dashboard</h1>
+                <div className="grid grid-cols-2 gap-2 md:flex">
+                    <Link to="/admin/business" className="rounded-lg bg-[#211b14] px-4 py-2 text-center text-sm font-semibold text-white">
+                        Business Dashboard
+                    </Link>
+                    <Link to="/admin/dashboard" className="rounded-lg border border-[#ead7b8] bg-white px-4 py-2 text-center text-sm font-semibold text-[#645747]">
+                        Properties
+                    </Link>
+                </div>
             </div>
 
-            <BlogManager />
+            {loadError && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</p>}
 
-            <PrivateCouponsSection
-                readOnly={readOnly}
-                coupons={coupons}
-                couponForm={couponForm}
-                couponError={couponError}
-                couponSaving={couponSaving}
-                onCouponFormChange={handleCouponFormChange}
-                onCreateCoupon={handleCreateCoupon}
-                onToggleCoupon={handleToggleCoupon}
-                onDeleteCoupon={handleDeleteCoupon}
-                formatDate={formatDate}
-                formatCouponDiscount={formatCouponDiscount}
-            />
+            <div className="mb-5 flex flex-wrap gap-2">
+                {tabs.map((item) => (
+                    <button
+                        key={item.key}
+                        type="button"
+                        aria-pressed={tab === item.key}
+                        onClick={() => setTab(item.key)}
+                        className={`rounded-full border px-4 py-2 text-sm font-semibold ${tab === item.key ? 'border-[#211b14] bg-[#211b14] text-white' : 'border-[#ead7b8] bg-white text-[#645747]'}`}
+                    >
+                        {item.label}
+                    </button>
+                ))}
+            </div>
 
-            <RegisteredUsersSection
-                readOnly={readOnly}
-                onAddUser={handleAddUser}
-                users={users}
-                onRoleUpdate={handleRoleUpdate}
-                onDeleteUser={handleDeleteUser}
-            />
+            {tab === 'calendar' && calendar}
 
-            {calendar}
+            {tab === 'bookings' && (
+                <AdminBookingsSection
+                    readOnly={readOnly}
+                    bookingFilter={bookingFilter}
+                    setBookingFilter={setBookingFilter}
+                    quickFilters={quickFilters}
+                    filteredBookings={filteredBookings}
+                    blockedDates={blockedDates}
+                    bookings={tableBookings}
+                    downloadBookings={downloadBookings}
+                    onDeleteBlockedDate={handleDeleteBlockedDate}
+                    onBookingStatus={handleBookingStatus}
+                    onDeleteBooking={handleDeleteBooking}
+                    formatDate={formatDate}
+                    getGuests={getGuests}
+                    getBookingNetTotal={getBookingNetTotal}
+                />
+            )}
 
-            <AdminBookingsSection
-                readOnly={readOnly}
-                bookingFilter={bookingFilter}
-                setBookingFilter={setBookingFilter}
-                quickFilters={quickFilters}
-                filteredBookings={filteredBookings}
-                blockedDates={blockedDates}
-                bookings={tableBookings}
-                downloadBookings={downloadBookings}
-                onDeleteBlockedDate={handleDeleteBlockedDate}
-                onBookingStatus={handleBookingStatus}
-                onDeleteBooking={handleDeleteBooking}
-                formatDate={formatDate}
-                getGuests={getGuests}
-                getBookingNetTotal={getBookingNetTotal}
-            />
+            {tab === 'coupons' && (
+                <PrivateCouponsSection
+                    readOnly={readOnly}
+                    coupons={coupons}
+                    couponForm={couponForm}
+                    couponError={couponError}
+                    couponSaving={couponSaving}
+                    onCouponFormChange={handleCouponFormChange}
+                    onCreateCoupon={handleCreateCoupon}
+                    onToggleCoupon={handleToggleCoupon}
+                    onDeleteCoupon={handleDeleteCoupon}
+                    formatDate={formatDate}
+                    formatCouponDiscount={formatCouponDiscount}
+                />
+            )}
+
+            {tab === 'users' && (
+                <RegisteredUsersSection
+                    readOnly={readOnly}
+                    onAddUser={handleAddUser}
+                    users={users}
+                    currentEmail={user?.email}
+                    onRoleUpdate={handleRoleUpdate}
+                    onDeleteUser={handleDeleteUser}
+                />
+            )}
         </div>
     );
 };
