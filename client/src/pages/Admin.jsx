@@ -176,7 +176,7 @@ const Admin = () => {
             navigate('/');
             return;
         }
-        if (!readOnly) fetchData();
+        fetchData();
     }, [user]);
 
     const authConfig = () => ({
@@ -616,12 +616,51 @@ const Admin = () => {
         }
     };
 
-    // Viewers get revenue and the leads overview, nothing else.
+    const calendar = (
+        <AdminCalendarSection
+            readOnly={readOnly}
+            farms={farms}
+            selectedFarmId={selectedFarmId}
+            onSelectedFarmChange={handleSelectedFarmChange}
+            calendarMonth={calendarMonth}
+            monthLabel={monthLabel}
+            shiftCalendarMonth={shiftCalendarMonth}
+            calendarStats={calendarStats}
+            statusStyles={statusStyles}
+            blockForm={blockForm}
+            openForm={openForm}
+            blockError={blockError}
+            openError={openError}
+            openNotice={openNotice}
+            blockSaving={blockSaving}
+            openSaving={openSaving}
+            onBlockFormChange={handleBlockFormChange}
+            onOpenFormChange={handleOpenFormChange}
+            onCreateBlockedDate={handleCreateBlockedDate}
+            onCreateOpenDate={handleCreateOpenDate}
+            onPrepareUnblockDate={handlePrepareUnblockDate}
+            selectedFarmBlocks={selectedFarmBlocks}
+            selectedFarmOpenDates={selectedFarmOpenDates}
+            onDeleteBlockedDate={handleDeleteBlockedDate}
+            onDeleteOpenDate={handleDeleteOpenDate}
+            calendarDays={calendarDays}
+            formatDateKey={formatDateKey}
+            getCalendarDayStatus={getCalendarDayStatus}
+            selectedFarm={selectedFarm}
+            bookings={calendarBookings}
+            blockedDates={blockedDates}
+            openDates={openDates}
+            visibleMonth={visibleMonth}
+            formatDate={formatDate}
+        />
+    );
+
+    // Viewers get the calendar with upcoming stays, revenue and leads, nothing else.
     if (readOnly) {
         return (
             <div className="mx-auto flex w-full max-w-7xl flex-col px-2 py-5 sm:px-4 sm:py-8">
                 <h1 className="mb-4 text-2xl font-bold text-[#211b14] sm:mb-6 sm:text-3xl">Dashboard</h1>
-                <ViewerOverview />
+                <ViewerOverview>{calendar}</ViewerOverview>
             </div>
         );
     }
@@ -668,42 +707,7 @@ const Admin = () => {
                 onDeleteUser={handleDeleteUser}
             />
 
-            <AdminCalendarSection
-                readOnly={readOnly}
-                farms={farms}
-                selectedFarmId={selectedFarmId}
-                onSelectedFarmChange={handleSelectedFarmChange}
-                calendarMonth={calendarMonth}
-                monthLabel={monthLabel}
-                shiftCalendarMonth={shiftCalendarMonth}
-                calendarStats={calendarStats}
-                statusStyles={statusStyles}
-                blockForm={blockForm}
-                openForm={openForm}
-                blockError={blockError}
-                openError={openError}
-                openNotice={openNotice}
-                blockSaving={blockSaving}
-                openSaving={openSaving}
-                onBlockFormChange={handleBlockFormChange}
-                onOpenFormChange={handleOpenFormChange}
-                onCreateBlockedDate={handleCreateBlockedDate}
-                onCreateOpenDate={handleCreateOpenDate}
-                onPrepareUnblockDate={handlePrepareUnblockDate}
-                selectedFarmBlocks={selectedFarmBlocks}
-                selectedFarmOpenDates={selectedFarmOpenDates}
-                onDeleteBlockedDate={handleDeleteBlockedDate}
-                onDeleteOpenDate={handleDeleteOpenDate}
-                calendarDays={calendarDays}
-                formatDateKey={formatDateKey}
-                getCalendarDayStatus={getCalendarDayStatus}
-                selectedFarm={selectedFarm}
-                bookings={calendarBookings}
-                blockedDates={blockedDates}
-                openDates={openDates}
-                visibleMonth={visibleMonth}
-                formatDate={formatDate}
-            />
+            {calendar}
 
             <AdminBookingsSection
                 readOnly={readOnly}

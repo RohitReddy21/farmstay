@@ -45,8 +45,13 @@ const optionalAuth = async (req, res, next) => {
     }
 };
 
-// The only data a Viewer can read: what the revenue and leads overview needs.
+// The only data a Viewer can read: what the calendar, revenue and leads need.
 const VIEWER_PATHS = [
+    '/api/admin/farms',
+    '/api/admin/bookings',
+    '/api/admin/blocked-dates',
+    '/api/admin/open-dates',
+    '/api/admin/business/calendar/blocks',
     '/api/admin/business/orders',
     '/api/admin/business/stays',
     '/api/admin/business/leads'

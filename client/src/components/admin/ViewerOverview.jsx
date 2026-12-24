@@ -3,8 +3,8 @@ import axios from 'axios';
 import API_URL from '../../config';
 import BusinessOverview from './BusinessOverview';
 
-// Revenue and leads overview shown to viewers on the Admin page.
-const ViewerOverview = () => {
+// The viewer's Dashboard: revenue, then the calendar passed in as children, then leads.
+const ViewerOverview = ({ children }) => {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
 
@@ -15,8 +15,15 @@ const ViewerOverview = () => {
             .catch(() => setError('Could not load revenue and leads. Please refresh.'));
     }, []);
 
-    if (!data) return <p className="mb-6 text-sm text-[#7b6a58]">{error || 'Loading revenue and leads...'}</p>;
-    return <div className="mb-6"><BusinessOverview {...data} viewer /></div>;
+    if (!data) {
+        return (
+            <>
+                <p className="mb-6 text-sm text-[#7b6a58]">{error || 'Loading revenue and leads...'}</p>
+                {children}
+            </>
+        );
+    }
+    return <div className="mb-6"><BusinessOverview {...data} viewer>{children}</BusinessOverview></div>;
 };
 
 export default ViewerOverview;

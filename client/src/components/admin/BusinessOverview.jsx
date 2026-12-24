@@ -107,7 +107,7 @@ const Bars = ({ rows, max }) => {
     );
 };
 
-const BusinessOverview = ({ orders, stays, leads, viewer }) => {
+const BusinessOverview = ({ orders, stays, leads, viewer, children }) => {
     const soldOrders = orders.filter((order) => order.status !== 'RTO');
     const upcoming = stays
         .filter((stay) => stay.stayStart >= todayKey())
@@ -211,6 +211,7 @@ const BusinessOverview = ({ orders, stays, leads, viewer }) => {
                 <Panel title="Farmstay revenue by source"><Donut rows={revenueBy(stays, 'source')} /></Panel>
                 <Panel title="Ghee revenue by month"><Columns rows={byMonth(soldOrders, 'orderDate')} /></Panel>
                 <Panel title="Farmstay revenue by check-in month"><Columns rows={byMonth(stays, 'stayStart')} /></Panel>
+                {children && <div className="min-w-0 lg:col-span-2">{children}</div>}
                 <Panel title={viewer ? 'Leads' : 'Lead conversion'} className="lg:col-span-2">
                     <Bars rows={[{ name: 'Converted', value: conversion.converted, text: `${percent(conversion.converted, conversion.total)} (${conversion.converted})` }]} max={conversion.total} />
                     <div className="mt-4">
